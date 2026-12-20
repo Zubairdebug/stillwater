@@ -1,0 +1,113 @@
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-app: #F8F7F4;
+  --bg-card: #FFFFFF;
+  --bg-subtle: #EDF2EF;
+  --bg-subtle-hover: #E1EAE4;
+  --accent-primary: #4A6B5D;
+  --accent-primary-hover: #3D594D;
+  --accent-ring: rgba(74, 107, 93, 0.25);
+  --text-primary: #232B27;
+  --text-secondary: #5E6B65;
+  --accent-terracotta: #B85C4F;
+  --bg-terracotta: #FAF0EE;
+  --border-subtle: #E2E8E4;
+  color-scheme: light;
+}
+
+.dark {
+  --bg-app: #161C19;
+  --bg-card: #1F2824;
+  --bg-subtle: #26312C;
+  --bg-subtle-hover: #303E37;
+  --accent-primary: #7BA693;
+  --accent-primary-hover: #8FB8A6;
+  --accent-ring: rgba(123, 166, 147, 0.3);
+  --text-primary: #ECEEEB;
+  --text-secondary: #A2B0A9;
+  --accent-terracotta: #D47E72;
+  --bg-terracotta: #2E2120;
+  --border-subtle: #2C3933;
+  color-scheme: dark;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    line-height: 1.6;
+  }
+
+  * {
+    border-color: var(--border-subtle);
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font-family: inherit;
+  }
+}
+
+/* Custom calm range slider */
+input[type='range'].calm-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--bg-subtle);
+  outline: none;
+}
+
+input[type='range'].calm-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--accent-primary);
+  border: 2px solid var(--bg-card);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+input[type='range'].calm-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.08);
+}
+
+input[type='range'].calm-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--accent-primary);
+  border: 2px solid var(--bg-card);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.safe-pb {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.safe-pt {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+}

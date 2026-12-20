@@ -1,0 +1,6 @@
+{
+  "appId": "com.stillwater.app",
+  "appName": "Stillwater",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}
