@@ -158,7 +158,14 @@ export function BreathingPacer() {
     <section className="rounded-3xl border border-line bg-card p-5 shadow-soft sm:p-6">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-main">Guided Breathing Pacer</h2>
+          <div className="flex items-center gap-2">
+            <h2 className="text-lg font-semibold tracking-tight text-main">Guided Breathing Pacer</h2>
+            <svg viewBox="0 0 28 28" className="h-5 w-5 text-sage/70" fill="none" aria-hidden="true">
+              <circle cx="14" cy="14" r="10.5" stroke="currentColor" strokeWidth="1.2" />
+              <circle cx="14" cy="14" r="6.5" stroke="currentColor" strokeWidth="1.2" />
+              <circle cx="14" cy="14" r="2.5" fill="currentColor" />
+            </svg>
+          </div>
           <p className="mt-0.5 text-sm text-muted">{pattern.note}</p>
         </div>
 
@@ -185,10 +192,11 @@ export function BreathingPacer() {
         {PATTERNS.map((p) => {
           const active = p.id === patternId;
           return (
-            <button
+            <motion.button
               key={p.id}
               type="button"
               onClick={() => handleSelectPattern(p.id)}
+              whileTap={{ scale: 0.98 }}
               className={`rounded-2xl border px-2.5 py-2.5 text-left transition-colors sm:px-3.5 ${
                 active
                   ? 'border-sage bg-subtle text-main'
@@ -197,7 +205,7 @@ export function BreathingPacer() {
             >
               <div className="text-xs font-semibold sm:text-sm">{p.name}</div>
               <div className="tabular-nums mt-0.5 text-[11px] text-muted">{p.ratio}</div>
-            </button>
+            </motion.button>
           );
         })}
       </div>
@@ -219,6 +227,33 @@ export function BreathingPacer() {
               strokeWidth="1.5"
               strokeDasharray="4 6"
             />
+            {[0, 1, 2].map((ring) => (
+              <motion.circle
+                key={ring}
+                cx="110"
+                cy="110"
+                r="66"
+                fill="none"
+                stroke="var(--accent-primary)"
+                strokeWidth="1"
+                animate={
+                  running
+                    ? { scale: [0.72, 1.34], opacity: [0.34, 0] }
+                    : { scale: 1, opacity: 0 }
+                }
+                transition={
+                  running
+                    ? {
+                        duration: Math.max(2, currentPhase.seconds * 1.2),
+                        delay: ring * 0.62,
+                        repeat: Infinity,
+                        ease: 'easeOut',
+                      }
+                    : { duration: 0.3 }
+                }
+                style={{ transformOrigin: 'center' }}
+              />
+            ))}
           </svg>
 
           <motion.div
@@ -252,9 +287,10 @@ export function BreathingPacer() {
         </p>
 
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-          <button
+          <motion.button
             type="button"
             onClick={handleToggleRun}
+            whileTap={{ scale: 0.98 }}
             className="inline-flex items-center gap-2 rounded-xl bg-sage px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-sage-hover"
           >
             {running ? (
@@ -268,7 +304,7 @@ export function BreathingPacer() {
                 <span>Start</span>
               </>
             )}
-          </button>
+          </motion.button>
 
           <button
             type="button"

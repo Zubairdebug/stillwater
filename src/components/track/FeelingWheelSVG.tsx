@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
 import { Trash2 } from 'lucide-react';
 import { FEELING_WHEEL } from '../../data/feelingWheel';
 import { useStillwater } from '../../store/StillwaterContext';
@@ -114,9 +115,20 @@ export function FeelingWheelSVG() {
   return (
     <section className="rounded-3xl border border-line bg-card p-5 shadow-soft sm:p-6">
       <div className="mb-4">
-        <h2 className="text-lg font-semibold tracking-tight text-main">
-          Interactive 3-Layer Feeling Wheel
-        </h2>
+        <div className="flex items-center gap-2">
+          <h2 className="text-lg font-semibold tracking-tight text-main">
+            Interactive 3-Layer Feeling Wheel
+          </h2>
+          <svg viewBox="0 0 24 24" className="h-5 w-5 text-sage/70" fill="none" aria-hidden="true">
+            <path
+              d="M12 3.5c4.4 3.4 6.8 7.4 5.2 11.8-1.3 3.4-4.1 5.9-5.2 6.7-1.1-.8-3.9-3.3-5.2-6.7C5.2 10.9 7.6 6.9 12 3.5Z"
+              stroke="currentColor"
+              strokeWidth="1.25"
+              strokeLinejoin="round"
+            />
+            <path d="M12 8v9m0-5 3-3m-3 5-2-2" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
+          </svg>
+        </div>
         <p className="mt-0.5 text-sm text-muted">
           Dr. Gloria Willcox 6-Core model. Tap a core emotion, narrow to the secondary ring, then
           pick the nuance word that fits best.
@@ -167,12 +179,16 @@ export function FeelingWheelSVG() {
                       setTertiaryIdx(tIdx);
                     }}
                   >
-                    <path
+                    <motion.path
                       d={describeArcSector(CX, CY, 146, 200, start, end)}
                       fill={isSelected ? activeCore.color : activeCore.tertiaryColor}
                       fillOpacity={isSelected ? 1 : 0.85}
                       stroke="var(--bg-card)"
                       strokeWidth={isSelected ? 2 : 1.2}
+                      animate={{ scale: isSelected ? 1.035 : 1 }}
+                      whileTap={{ scale: 0.98 }}
+                      transition={{ type: 'spring', stiffness: 380, damping: 24 }}
+                      style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
                     />
                     <title>{`${activeCore.name} → ${sec.name} → ${word}`}</title>
                   </g>
@@ -194,12 +210,16 @@ export function FeelingWheelSVG() {
                   className="cursor-pointer"
                   onClick={() => handleSelectSecondary(seg.cIdx, seg.sIdx)}
                 >
-                  <path
+                  <motion.path
                     d={describeArcSector(CX, CY, 88, 146, seg.start, seg.end)}
                     fill={seg.color}
                     fillOpacity={isSelected ? 1 : seg.isCoreActive ? 0.78 : 0.42}
                     stroke="var(--bg-card)"
                     strokeWidth={isSelected ? 2 : 1}
+                    animate={{ scale: isSelected ? 1.035 : 1 }}
+                    whileTap={{ scale: 0.98 }}
+                    transition={{ type: 'spring', stiffness: 380, damping: 24 }}
+                    style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
                   />
                   {seg.isCoreActive && (
                     <text
@@ -235,12 +255,16 @@ export function FeelingWheelSVG() {
                   className="cursor-pointer"
                   onClick={() => handleSelectCore(cIdx)}
                 >
-                  <path
+                  <motion.path
                     d={describeArcSector(CX, CY, 34, 88, start, end)}
                     fill={core.color}
                     fillOpacity={isSelected ? 1 : 0.8}
                     stroke="var(--bg-card)"
                     strokeWidth={isSelected ? 2.5 : 1.5}
+                    animate={{ scale: isSelected ? 1.045 : 1 }}
+                    whileTap={{ scale: 0.98 }}
+                    transition={{ type: 'spring', stiffness: 380, damping: 24 }}
+                    style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
                   />
                   <text
                     x={pos.x}
@@ -426,6 +450,9 @@ export function FeelingWheelSVG() {
 
             {feelingLogs.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-line bg-app/30 px-4 py-6 text-center text-xs text-muted">
+                <svg viewBox="0 0 32 20" className="mx-auto mb-2 h-5 w-8 text-sage/55" fill="none" aria-hidden="true">
+                  <path d="M2 10c3.5 0 3.5-5 7-5s3.5 10 7 10 3.5-10 7-10 3.5 5 7 5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                </svg>
                 No feelings logged yet. Naming even one nuance lowers emotional noise.
               </div>
             ) : (

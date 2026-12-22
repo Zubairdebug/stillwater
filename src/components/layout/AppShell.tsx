@@ -5,7 +5,6 @@ import {
   BookOpen,
   Compass,
   Home,
-  Leaf,
   WifiOff,
   Wind,
 } from 'lucide-react';
@@ -13,6 +12,7 @@ import { useStillwater } from '../../store/StillwaterContext';
 import type { CalmSubTab, LearnSubTab, PrimaryTab, TrackSubTab } from '../../store/types';
 import { ThemeToggle } from './ThemeToggle';
 import { Toast } from './Toast';
+import { StillwaterLogo } from './StillwaterLogo';
 
 interface NavItem {
   id: PrimaryTab;
@@ -47,8 +47,8 @@ const LEARN_SUBS: Array<{ id: LearnSubTab; label: string }> = [
 
 function StillwaterMark() {
   return (
-    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sage text-white shadow-sm">
-      <Leaf className="h-5 w-5" aria-hidden="true" />
+    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/55 bg-white/40 text-sage shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-white/5">
+      <StillwaterLogo className="h-8 w-8" />
     </span>
   );
 }
@@ -68,10 +68,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const activeMeta = NAV_ITEMS.find((n) => n.id === activeTab) ?? NAV_ITEMS[0];
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-app text-main transition-colors duration-200">
+    <div className="min-h-screen w-full overflow-x-hidden text-main transition-colors duration-200">
       <div className="mx-auto flex min-h-screen w-full max-w-7xl flex-col md:flex-row">
         {/* Desktop Sidebar */}
-        <aside className="hidden md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col md:justify-between md:border-r md:border-line md:bg-card/80 md:px-4 md:py-6 md:backdrop-blur-sm">
+        <aside className="glass-sidebar hidden md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col md:justify-between md:border-r md:border-line md:px-4 md:py-6">
           <div className="space-y-8">
             <button
               type="button"
@@ -90,26 +90,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 const Icon = item.icon;
                 const isActive = activeTab === item.id;
                 return (
-                  <button
+                  <motion.button
                     key={item.id}
                     type="button"
                     onClick={() => navigate({ tab: item.id })}
+                    whileTap={{ scale: 0.98 }}
                     className={`relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
                       isActive
                         ? 'text-sage'
                         : 'text-muted hover:bg-subtle/70 hover:text-main'
                     }`}
                   >
-                    {isActive && (
-                      <motion.span
-                        layoutId="desktop-nav-pill"
-                        transition={{ type: 'spring', stiffness: 360, damping: 32 }}
-                        className="absolute inset-0 rounded-xl bg-subtle"
-                      />
-                    )}
+                    <motion.span
+                      layoutId="desktop-nav-pill"
+                      initial={false}
+                      animate={{ opacity: isActive ? 1 : 0 }}
+                      transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+                      className="nav-active-glass absolute inset-0 rounded-xl"
+                    />
                     <Icon className="relative z-10 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span className="relative z-10">{item.label}</span>
-                  </button>
+                  </motion.button>
                 );
               })}
             </nav>
@@ -127,7 +128,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Main Column */}
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Mobile Header */}
-          <header className="safe-pt sticky top-0 z-30 flex items-center justify-between border-b border-line bg-app/90 px-4 py-3 backdrop-blur-md md:hidden">
+          <header className="glass-mobile-header safe-pt sticky top-0 z-30 flex items-center justify-between border-b border-line px-4 py-3 md:hidden">
             <button
               type="button"
               onClick={() => navigate({ tab: 'home' })}
@@ -156,7 +157,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <div
                   role="tablist"
                   aria-label="Calm and Cortisol sections"
-                  className="grid grid-cols-2 gap-1.5 rounded-2xl border border-line bg-card p-1.5 sm:inline-flex"
+                  className="glass-segmented grid grid-cols-2 gap-1.5 rounded-2xl border border-line p-1.5 sm:inline-flex"
                 >
                   {CALM_SUBS.map((sub) => {
                     const active = calmSub === sub.id;
@@ -192,7 +193,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <div
                   role="tablist"
                   aria-label="Track and Reflect sections"
-                  className="grid grid-cols-3 gap-1.5 rounded-2xl border border-line bg-card p-1.5 sm:inline-flex"
+                  className="glass-segmented grid grid-cols-3 gap-1.5 rounded-2xl border border-line p-1.5 sm:inline-flex"
                 >
                   {TRACK_SUBS.map((sub) => {
                     const active = trackSub === sub.id;
@@ -228,7 +229,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <div
                   role="tablist"
                   aria-label="Learn and Cope sections"
-                  className="grid grid-cols-3 gap-1.5 rounded-2xl border border-line bg-card p-1.5 sm:inline-flex"
+                  className="glass-segmented grid grid-cols-3 gap-1.5 rounded-2xl border border-line p-1.5 sm:inline-flex"
                 >
                   {LEARN_SUBS.map((sub) => {
                     const active = learnSub === sub.id;
@@ -269,30 +270,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile Fixed Bottom Tab Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="safe-pb fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 backdrop-blur-md md:hidden"
+        className="glass-dock safe-pb fixed inset-x-3 bottom-2 z-40 mx-auto max-w-md rounded-3xl border px-2 pt-1.5 md:hidden"
       >
-        <div className="mx-auto grid max-w-md grid-cols-4 px-2 pt-1.5">
+        <div className="grid grid-cols-4">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
             return (
-              <button
+              <motion.button
                 key={item.id}
                 type="button"
                 onClick={() => navigate({ tab: item.id })}
+                whileTap={{ scale: 0.98 }}
                 className={`flex flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition-colors ${
                   isActive ? 'text-sage' : 'text-muted'
                 }`}
               >
                 <span
-                  className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${
-                    isActive ? 'bg-subtle' : 'bg-transparent'
-                  }`}
+                  className="relative flex h-7 w-12 items-center justify-center rounded-full"
                 >
+                  {isActive && (
+                    <motion.span
+                      layoutId="mobile-nav-pill"
+                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                      className="nav-active-glass absolute inset-0 rounded-full"
+                    />
+                  )}
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <span>{item.mobileLabel}</span>
-              </button>
+              </motion.button>
             );
           })}
         </div>

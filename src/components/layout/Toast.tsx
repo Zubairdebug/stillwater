@@ -18,7 +18,7 @@ export function Toast() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.98 }}
             transition={{ duration: 0.22, ease: 'easeOut' }}
-            className={`flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-sm font-medium shadow-elevated ${
+            className={`glass-toast flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-sm font-medium shadow-elevated ${
               toast.tone === 'terracotta'
                 ? 'border-terracotta/30 bg-terracotta-soft text-main'
                 : 'border-sage/30 bg-card text-main'
