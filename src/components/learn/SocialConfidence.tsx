@@ -1,8 +1,9 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { Check, FlaskConical, ListChecks, Plus, ShieldAlert, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { OUTWARD_RESET_ITEMS, SAFETY_BEHAVIORS } from '../../data/safetyHabits';
 import { useStillwater } from '../../store/StillwaterContext';
 import { formatReadableDate, generateId, getLocalDateString } from '../../utils/date';
+import { DeleteButton, Panel, Slider, Tick, TickButton } from '../ui/kit';
 
 export function SocialConfidence() {
   const {
@@ -78,400 +79,178 @@ export function SocialConfidence() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* 1. Outward Focus Reset */}
-      <section className="rounded-3xl border border-line bg-card p-5 shadow-soft sm:p-6">
-        <div className="mb-4 flex items-start gap-3">
-          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-subtle text-sage">
-            <ListChecks className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <div>
-            <h2 className="text-lg font-semibold tracking-tight text-main">
-              Before You Speak: Outward Focus Reset
-            </h2>
-            <p className="mt-0.5 text-sm text-muted">
-              Based on the Clark &amp; Wells CBT model: shifting attention outward breaks
-              self-consciousness instantly.
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+    <div className="stack">
+      <Panel title="Before you speak" sub="From the Clark and Wells CBT model: moving attention outward loosens self-consciousness.">
+        <div className="grid gap-x-12 md:grid-cols-2">
           {OUTWARD_RESET_ITEMS.map((item) => {
             const done = Boolean(resetChecked[item.id]);
             return (
               <button
                 key={item.id}
                 type="button"
+                className="row"
+                aria-pressed={done}
                 onClick={() => setResetChecked((prev) => ({ ...prev, [item.id]: !prev[item.id] }))}
-                className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition-colors ${
-                  done
-                    ? 'border-sage/40 bg-subtle/60'
-                    : 'border-line bg-app/40 hover:bg-subtle/40'
-                }`}
               >
-                <span
-                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
-                    done ? 'border-sage bg-sage text-white' : 'border-muted/40 bg-card'
-                  }`}
-                >
-                  {done && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
-                </span>
+                <Tick on={done} />
                 <span>
-                  <span className="block text-sm font-semibold text-main">{item.label}</span>
-                  <span className="mt-0.5 block text-xs leading-relaxed text-muted">
-                    {item.detail}
-                  </span>
+                  <span className="serif sub block">{item.label}</span>
+                  <span className="mt-1 block text-soft">{item.detail}</span>
                 </span>
               </button>
             );
           })}
         </div>
-      </section>
+      </Panel>
 
-      {/* 2. Safety Behavior Spotter */}
-      <section className="rounded-3xl border border-line bg-card p-5 shadow-soft sm:p-6">
-        <div className="mb-4 flex items-start gap-3">
-          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-terracotta-soft text-terracotta">
-            <ShieldAlert className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <div>
-            <h2 className="text-lg font-semibold tracking-tight text-main">
-              Interactive Safety Behavior Spotter
-            </h2>
-            <p className="mt-0.5 text-sm text-muted">
-              Select a habit to see why it backfires and one gentle experiment to try instead.
-            </p>
-          </div>
+      <Panel title="Safety habits" sub="Choose one to see why it backfires, and one gentle experiment to try instead.">
+        <div className="chips mb-9" role="group" aria-label="Safety habits">
+          {SAFETY_BEHAVIORS.map((b) => (
+            <button key={b.id} type="button" className="chip" aria-pressed={b.id === selectedBehaviorId} onClick={() => setSelectedBehaviorId(b.id)}>
+              {b.name}
+            </button>
+          ))}
         </div>
-
-        <div className="mb-4 flex flex-wrap gap-2">
-          {SAFETY_BEHAVIORS.map((b) => {
-            const active = b.id === selectedBehaviorId;
-            return (
-              <button
-                key={b.id}
-                type="button"
-                onClick={() => setSelectedBehaviorId(b.id)}
-                className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-                  active
-                    ? 'border-sage bg-sage text-white'
-                    : 'border-line bg-app text-muted hover:bg-subtle hover:text-main'
-                }`}
-              >
-                {b.name}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <div className="rounded-2xl border border-line bg-app/50 p-4">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-              Protective intent
-            </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-main">
-              {activeBehavior.protectiveIntent}
-            </p>
+        <div className="grid gap-x-12 gap-y-7 md:grid-cols-2" aria-live="polite">
+          <div className="border-t border-line pt-4">
+            <h3 className="text-sm font-medium">What it’s trying to do</h3>
+            <p className="mt-1.5 text-soft">{activeBehavior.protectiveIntent}</p>
           </div>
-          <div className="rounded-2xl border border-terracotta/25 bg-terracotta-soft p-4">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-terracotta">
-              Why it backfires
-            </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-main">
-              {activeBehavior.whyItBackfires}
-            </p>
+          <div className="border-t border-line pt-4">
+            <h3 className="text-sm font-medium">Why it backfires</h3>
+            <p className="mt-1.5 text-soft">{activeBehavior.whyItBackfires}</p>
           </div>
-          <div className="rounded-2xl border border-sage/25 bg-subtle/60 p-4">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-sage">
-              Try this experiment
-            </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-main">
+          <div className="border-t border-tone pt-4 md:col-span-2">
+            <h3 className="text-sm font-medium">Try this instead</h3>
+            <p className="serif mt-2 max-w-[40ch] text-[clamp(24px,2.8vw,32px)] leading-[1.2] tracking-[-0.018em]">
               {activeBehavior.experimentInstead}
             </p>
           </div>
         </div>
-      </section>
+      </Panel>
 
-      {/* 3. Social Experiment Logger */}
-      <section className="space-y-5 rounded-3xl border border-line bg-card p-5 shadow-soft sm:p-6">
-        <div className="flex items-start gap-3">
-          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-subtle text-sage">
-            <FlaskConical className="h-4 w-4" aria-hidden="true" />
-          </span>
+      <Panel title="Prediction and reality" sub="Test an anxious forecast against what actually happened.">
+        <form onSubmit={handleSaveExperiment} className="grid gap-x-12 gap-y-6 md:grid-cols-2">
           <div>
-            <h2 className="text-lg font-semibold tracking-tight text-main">
-              Social Experiment Logger (Prediction vs. Reality)
-            </h2>
-            <p className="mt-0.5 text-sm text-muted">
-              Test anxious forecasts against what actually happened.
-            </p>
-          </div>
-        </div>
-
-        <form
-          onSubmit={handleSaveExperiment}
-          className="space-y-4 rounded-2xl border border-line bg-app/50 p-4"
-        >
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label htmlFor="soc-sit" className="mb-1 block text-xs font-medium text-muted">
-                Situation
-              </label>
-              <input
-                id="soc-sit"
-                type="text"
-                value={situation}
-                onChange={(e) => setSituation(e.target.value)}
-                placeholder="e.g., Shared an idea in team check-in"
-                className="w-full rounded-xl border border-line bg-card px-3.5 py-2 text-sm text-main focus:border-sage focus:outline-none"
-              />
-            </div>
-            <div>
-              <label htmlFor="soc-dropped" className="mb-1 block text-xs font-medium text-muted">
-                Safety habit dropped
-              </label>
-              <input
-                id="soc-dropped"
-                type="text"
-                value={dropped}
-                onChange={(e) => setDropped(e.target.value)}
-                placeholder="e.g., Mental rehearsal / speaking quietly"
-                className="w-full rounded-xl border border-line bg-card px-3.5 py-2 text-sm text-main focus:border-sage focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <label htmlFor="soc-pred" className="block text-xs font-medium text-muted">
-                Predicted fear
-              </label>
-              <input
-                id="soc-pred"
-                type="text"
-                value={prediction}
-                onChange={(e) => setPrediction(e.target.value)}
-                placeholder="e.g., People will look bored or judge me"
-                className="w-full rounded-xl border border-line bg-card px-3.5 py-2 text-sm text-main focus:border-sage focus:outline-none"
-              />
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted">Predicted anxiety</span>
-                <span className="tabular-nums font-semibold text-terracotta">{predAnx}/100</span>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={predAnx}
-                onChange={(e) => setPredAnx(Number(e.target.value))}
-                className="calm-slider w-full"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label htmlFor="soc-real" className="block text-xs font-medium text-muted">
-                Actual outcome
-              </label>
-              <input
-                id="soc-real"
-                type="text"
-                value={reality}
-                onChange={(e) => setReality(e.target.value)}
-                placeholder="e.g., Two people nodded and built on it"
-                className="w-full rounded-xl border border-line bg-card px-3.5 py-2 text-sm text-main focus:border-sage focus:outline-none"
-              />
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted">Actual anxiety</span>
-                <span className="tabular-nums font-semibold text-sage">{actAnx}/100</span>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={actAnx}
-                onChange={(e) => setActAnx(Number(e.target.value))}
-                className="calm-slider w-full"
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            className="rounded-xl bg-sage px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-sage-hover"
-          >
-            Save Experiment
-          </button>
-        </form>
-
-        {socialExperiments.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-line bg-app/30 px-4 py-6 text-center text-xs text-muted">
-            No experiments logged yet. Real-world evidence shrinks social predictions faster than
-            reassurance.
-          </div>
-        ) : (
-          <div className="space-y-2.5">
-            {socialExperiments.map((exp) => {
-              const delta = exp.predAnx - exp.actAnx;
-              return (
-                <div key={exp.id} className="rounded-2xl border border-line bg-app/50 p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 space-y-1.5 text-xs">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold text-main">{exp.situation}</span>
-                        <span className="tabular-nums text-[11px] text-muted">
-                          {formatReadableDate(exp.date)}
-                        </span>
-                        <span
-                          className={`tabular-nums rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                            delta >= 0
-                              ? 'bg-subtle text-sage'
-                              : 'bg-terracotta-soft text-terracotta'
-                          }`}
-                        >
-                          {exp.predAnx} → {exp.actAnx}{' '}
-                          {delta > 0 ? `(-${delta})` : delta < 0 ? `(+${Math.abs(delta)})` : '(0)'}
-                        </span>
-                      </div>
-                      {exp.dropped && (
-                        <div className="text-muted">
-                          <span className="font-semibold text-main">Dropped:</span> {exp.dropped}
-                        </div>
-                      )}
-                      {exp.prediction && (
-                        <div className="text-muted">
-                          <span className="font-semibold text-terracotta">Predicted:</span>{' '}
-                          {exp.prediction}
-                        </div>
-                      )}
-                      {exp.reality && (
-                        <div className="text-muted">
-                          <span className="font-semibold text-sage">Actual:</span> {exp.reality}
-                        </div>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => deleteSocialExperiment(exp.id)}
-                      aria-label={`Delete experiment ${exp.situation}`}
-                      className="rounded-lg p-1.5 text-muted hover:bg-terracotta-soft hover:text-terracotta"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* 4. Gradual Confidence Ladder */}
-      <section className="space-y-4 rounded-3xl border border-line bg-card p-5 shadow-soft sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h2 className="text-lg font-semibold tracking-tight text-main">
-              Gradual Confidence Ladder (0–100)
-            </h2>
-            <p className="mt-0.5 text-sm text-muted">
-              Sorted from lowest to highest distress. Build momentum one gentle rung at a time.
-            </p>
-          </div>
-          <span className="tabular-nums rounded-full bg-subtle px-3 py-1 text-xs font-medium text-sage">
-            {sortedLadder.filter((s) => s.done).length}/{sortedLadder.length} completed
-          </span>
-        </div>
-
-        <form
-          onSubmit={handleAddLadderStep}
-          className="flex flex-col gap-3 rounded-2xl border border-line bg-app/50 p-4 sm:flex-row sm:items-end"
-        >
-          <div className="min-w-0 flex-1">
-            <label htmlFor="ladder-text" className="mb-1 block text-xs font-medium text-muted">
-              Custom step
+            <label htmlFor="soc-sit" className="label">
+              Situation
             </label>
-            <input
-              id="ladder-text"
-              type="text"
-              value={ladderText}
-              onChange={(e) => setLadderText(e.target.value)}
-              placeholder="e.g., Ask a coworker how their weekend was"
-              className="w-full rounded-xl border border-line bg-card px-3.5 py-2 text-sm text-main focus:border-sage focus:outline-none"
-            />
+            <input id="soc-sit" type="text" value={situation} onChange={(e) => setSituation(e.target.value)} placeholder="Shared an idea in team check-in" className="field" />
           </div>
-          <div className="sm:w-44">
-            <div className="mb-1 flex items-center justify-between text-xs">
-              <span className="text-muted">Distress</span>
-              <span className="tabular-nums font-semibold text-sage">{ladderDistress}</span>
+          <div>
+            <label htmlFor="soc-dropped" className="label">
+              Safety habit you dropped
+            </label>
+            <input id="soc-dropped" type="text" value={dropped} onChange={(e) => setDropped(e.target.value)} placeholder="Rehearsing every line" className="field" />
+          </div>
+          <div className="grid gap-4">
+            <div>
+              <label htmlFor="soc-pred" className="label">
+                What you feared
+              </label>
+              <input id="soc-pred" type="text" value={prediction} onChange={(e) => setPrediction(e.target.value)} placeholder="People will look bored" className="field" />
             </div>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              step={5}
-              value={ladderDistress}
-              onChange={(e) => setLadderDistress(Number(e.target.value))}
-              className="calm-slider w-full"
-            />
+            <Slider id="soc-pred-anx" label="Predicted anxiety" value={predAnx} onChange={setPredAnx} min={0} max={100} />
           </div>
-          <button
-            type="submit"
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-sage px-4 py-2 text-sm font-medium text-white hover:bg-sage-hover"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>Add Step</span>
+          <div className="grid gap-4">
+            <div>
+              <label htmlFor="soc-real" className="label">
+                What happened
+              </label>
+              <input id="soc-real" type="text" value={reality} onChange={(e) => setReality(e.target.value)} placeholder="Two people built on it" className="field" />
+            </div>
+            <Slider id="soc-act-anx" label="Actual anxiety" value={actAnx} onChange={setActAnx} min={0} max={100} />
+          </div>
+          <button type="submit" className="btn btn-ink justify-self-start">
+            Save experiment
           </button>
         </form>
 
-        <div className="space-y-2">
-          {sortedLadder.map((step) => (
-            <div
-              key={step.id}
-              className={`flex items-center gap-3 rounded-2xl border px-4 py-3 transition-colors ${
-                step.done ? 'border-sage/40 bg-subtle/60' : 'border-line bg-app/40'
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => toggleSocialLadderStep(step.id)}
-                aria-label={`Mark "${step.text}" ${step.done ? 'incomplete' : 'done'}`}
-                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
-                  step.done ? 'border-sage bg-sage text-white' : 'border-muted/40 bg-card'
-                }`}
-              >
-                {step.done && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
-              </button>
-
-              <span
-                className={`tabular-nums inline-flex w-10 shrink-0 justify-center rounded-lg px-1.5 py-0.5 text-xs font-semibold ${
-                  step.distress >= 65
-                    ? 'bg-terracotta-soft text-terracotta'
-                    : 'bg-card text-sage'
-                }`}
-              >
-                {step.distress}
-              </span>
-
-              <span
-                className={`min-w-0 flex-1 text-sm ${
-                  step.done ? 'text-muted line-through' : 'text-main'
-                }`}
-              >
-                {step.text}
-              </span>
-
-              <button
-                type="button"
-                onClick={() => deleteSocialLadderStep(step.id)}
-                aria-label={`Delete step ${step.text}`}
-                className="rounded-lg p-1.5 text-muted hover:bg-terracotta-soft hover:text-terracotta"
-              >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </div>
-          ))}
+        <div className="mt-12">
+          {socialExperiments.length === 0 ? (
+            <p className="empty">No experiments yet. Real evidence shrinks social fears faster than reassurance.</p>
+          ) : (
+            <ul>
+              {socialExperiments.map((exp) => (
+                <li key={exp.id} className="row">
+                  <div className="min-w-0 flex-1 break-words">
+                    <p className="mono text-soft">{formatReadableDate(exp.date)}</p>
+                    <p className="serif sub mt-1">{exp.situation}</p>
+                    {exp.dropped && <p className="mt-1 text-sm text-soft">Dropped: {exp.dropped}</p>}
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2 sm:gap-10">
+                      <Forecast label="Feared" value={exp.predAnx} text={exp.prediction} />
+                      <Forecast label="Happened" value={exp.actAnx} text={exp.reality} strong />
+                    </div>
+                  </div>
+                  <DeleteButton label={`Delete experiment ${exp.situation}`} onClick={() => deleteSocialExperiment(exp.id)} />
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-      </section>
+      </Panel>
+
+      <Panel
+        title="Confidence ladder"
+        sub="Easiest first. Each step up is a little more distressing than the last, from 0 to 100."
+        aside={
+          <span className="mono pt-3 text-soft">
+            {sortedLadder.filter((s) => s.done).length} of {sortedLadder.length} climbed
+          </span>
+        }
+      >
+        <ol>
+          {sortedLadder.map((step) => (
+            <li key={step.id} className="flex items-center gap-4 pt-4">
+              <TickButton on={step.done} label={step.text} onClick={() => toggleSocialLadderStep(step.id)} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-end justify-between gap-4 pb-2.5">
+                  <span className={`serif min-w-0 break-words text-[21px] leading-snug tracking-[-0.01em] ${step.done ? 'text-soft' : ''}`}>
+                    {step.text}
+                  </span>
+                  <span className="mono pb-1">{step.distress}</span>
+                </div>
+                <div className="h-[3px] rounded-full bg-line">
+                  <div
+                    className="h-full rounded-full bg-tone"
+                    style={{ width: `${Math.max(2, step.distress)}%`, opacity: step.done ? 1 : 0.45 }}
+                  />
+                </div>
+              </div>
+              <DeleteButton label={`Delete step ${step.text}`} onClick={() => deleteSocialLadderStep(step.id)} />
+            </li>
+          ))}
+        </ol>
+
+        <form onSubmit={handleAddLadderStep} className="mt-11 grid items-end gap-5 border-t border-line pt-8 md:grid-cols-[minmax(0,1fr)_220px_auto]">
+          <div>
+            <label htmlFor="ladder-text" className="label">
+              Add your own step
+            </label>
+            <input id="ladder-text" type="text" value={ladderText} onChange={(e) => setLadderText(e.target.value)} placeholder="Ask a coworker about their weekend" className="field" />
+          </div>
+          <Slider id="ladder-distress" label="Distress" value={ladderDistress} onChange={setLadderDistress} min={0} max={100} step={5} />
+          <button type="submit" className="btn btn-ink justify-self-start">
+            <Plus aria-hidden="true" />
+            <span>Add step</span>
+          </button>
+        </form>
+      </Panel>
+    </div>
+  );
+}
+
+function Forecast({ label, value, text, strong = false }: { label: string; value: number; text: string; strong?: boolean }) {
+  return (
+    <div>
+      <div className="flex justify-between text-sm">
+        <span className="font-medium">{label}</span>
+        <span className="mono">{value}/100</span>
+      </div>
+      <div className="mt-2 h-[3px] rounded-full bg-line">
+        <div className="h-full rounded-full bg-tone" style={{ width: `${value}%`, opacity: strong ? 1 : 0.45 }} />
+      </div>
+      {text && <p className="mt-2 text-soft">{text}</p>}
     </div>
   );
 }

@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Trash2 } from 'lucide-react';
 import { FEELING_WHEEL } from '../../data/feelingWheel';
 import { useStillwater } from '../../store/StillwaterContext';
 import { formatTimestamp, generateId } from '../../utils/date';
+import { DeleteButton, Panel, Slider } from '../ui/kit';
 
 const CX = 210;
 const CY = 210;
@@ -113,34 +113,15 @@ export function FeelingWheelSVG() {
   const activeOuterSpan = coreSpan / (activeCore.secondaries.length * 2);
 
   return (
-    <section className="rounded-3xl border border-line bg-card p-5 shadow-soft sm:p-6">
-      <div className="mb-4">
-        <div className="flex items-center gap-2">
-          <h2 className="text-lg font-semibold tracking-tight text-main">
-            Interactive 3-Layer Feeling Wheel
-          </h2>
-          <svg viewBox="0 0 24 24" className="h-5 w-5 text-sage/70" fill="none" aria-hidden="true">
-            <path
-              d="M12 3.5c4.4 3.4 6.8 7.4 5.2 11.8-1.3 3.4-4.1 5.9-5.2 6.7-1.1-.8-3.9-3.3-5.2-6.7C5.2 10.9 7.6 6.9 12 3.5Z"
-              stroke="currentColor"
-              strokeWidth="1.25"
-              strokeLinejoin="round"
-            />
-            <path d="M12 8v9m0-5 3-3m-3 5-2-2" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
-          </svg>
-        </div>
-        <p className="mt-0.5 text-sm text-muted">
-          Dr. Gloria Willcox 6-Core model. Tap a core emotion, narrow to the secondary ring, then
-          pick the nuance word that fits best.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        {/* SVG Wheel */}
-        <div className="flex flex-col items-center lg:col-span-6">
+    <Panel
+      title="Feeling wheel"
+      sub="Start with a core emotion, move outward, and stop at the word that fits best. Based on Dr. Gloria Willcox’s six-core model."
+    >
+      <div className="split is-top is-even">
+        <div>
           <svg
             viewBox="0 0 420 420"
-            className="mx-auto w-full max-w-[360px] select-none"
+            className="mx-auto w-full max-w-[460px] select-none"
             role="img"
             aria-label="Interactive 3-layer Feeling Wheel"
           >
@@ -155,7 +136,7 @@ export function FeelingWheelSVG() {
                   d={describeArcSector(CX, CY, 146, 198, start, end)}
                   fill={core.tertiaryColor}
                   fillOpacity={0.28}
-                  stroke="var(--bg-card)"
+                  stroke="var(--canvas)"
                   strokeWidth={1.5}
                   className="cursor-pointer transition-opacity hover:opacity-80"
                   onClick={() => handleSelectCore(cIdx)}
@@ -183,7 +164,7 @@ export function FeelingWheelSVG() {
                       d={describeArcSector(CX, CY, 146, 200, start, end)}
                       fill={isSelected ? activeCore.color : activeCore.tertiaryColor}
                       fillOpacity={isSelected ? 1 : 0.85}
-                      stroke="var(--bg-card)"
+                      stroke="var(--canvas)"
                       strokeWidth={isSelected ? 2 : 1.2}
                       animate={{ scale: isSelected ? 1.035 : 1 }}
                       whileTap={{ scale: 0.98 }}
@@ -213,8 +194,8 @@ export function FeelingWheelSVG() {
                   <motion.path
                     d={describeArcSector(CX, CY, 88, 146, seg.start, seg.end)}
                     fill={seg.color}
-                    fillOpacity={isSelected ? 1 : seg.isCoreActive ? 0.78 : 0.42}
-                    stroke="var(--bg-card)"
+                    fillOpacity={seg.isCoreActive ? 1 : 0.4}
+                    stroke="var(--canvas)"
                     strokeWidth={isSelected ? 2 : 1}
                     animate={{ scale: isSelected ? 1.035 : 1 }}
                     whileTap={{ scale: 0.98 }}
@@ -228,8 +209,8 @@ export function FeelingWheelSVG() {
                       textAnchor="middle"
                       dominantBaseline="middle"
                       transform={`rotate(${rot} ${pos.x} ${pos.y})`}
-                      fill="#FFFFFF"
-                      fontSize="9.5"
+                      fill="#141a18"
+                      fontSize="10"
                       fontWeight={isSelected ? '700' : '500'}
                       className="pointer-events-none"
                     >
@@ -259,7 +240,7 @@ export function FeelingWheelSVG() {
                     d={describeArcSector(CX, CY, 34, 88, start, end)}
                     fill={core.color}
                     fillOpacity={isSelected ? 1 : 0.8}
-                    stroke="var(--bg-card)"
+                    stroke="var(--canvas)"
                     strokeWidth={isSelected ? 2.5 : 1.5}
                     animate={{ scale: isSelected ? 1.045 : 1 }}
                     whileTap={{ scale: 0.98 }}
@@ -283,228 +264,112 @@ export function FeelingWheelSVG() {
             })}
 
             {/* Center hub */}
-            <circle cx={CX} cy={CY} r={34} fill="var(--bg-card)" stroke="var(--border-subtle)" strokeWidth={1.5} />
+            <circle cx={CX} cy={CY} r={34} fill="var(--canvas)" stroke="var(--hairline)" strokeWidth={1.5} />
             <text
               x={CX}
-              y={CY - 4}
+              y={CY + 1}
               textAnchor="middle"
               dominantBaseline="middle"
-              fill="var(--text-secondary)"
-              fontSize="8.5"
-              fontWeight="500"
-            >
-              Feeling
-            </text>
-            <text
-              x={CX}
-              y={CY + 8}
-              textAnchor="middle"
-              dominantBaseline="middle"
-              fill="var(--text-primary)"
-              fontSize="10"
-              fontWeight="700"
+              fill="var(--ink)"
+              fontSize="13"
+              className="serif"
             >
               {activeCore.name}
             </text>
           </svg>
 
-          {/* Accessible Chip Selector Synced with SVG (especially great for mobile tapping) */}
-          <div className="mt-4 w-full space-y-3 rounded-2xl border border-line bg-app/60 p-3.5">
-            <div>
-              <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-muted">
-                1. Core
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {FEELING_WHEEL.map((c, idx) => (
-                  <button
-                    key={c.name}
-                    type="button"
-                    onClick={() => handleSelectCore(idx)}
-                    className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
-                      idx === coreIdx
-                        ? 'border-transparent text-white'
-                        : 'border-line bg-card text-muted hover:text-main'
-                    }`}
-                    style={idx === coreIdx ? { backgroundColor: c.color } : undefined}
-                  >
-                    {c.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-muted">
-                2. Secondary ({activeCore.name})
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {activeCore.secondaries.map((s, idx) => (
-                  <button
-                    key={s.name}
-                    type="button"
-                    onClick={() => {
-                      setSecondaryIdx(idx);
-                      setTertiaryIdx(0);
-                    }}
-                    className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
-                      idx === secondaryIdx
-                        ? 'border-sage bg-subtle text-sage'
-                        : 'border-line bg-card text-muted hover:text-main'
-                    }`}
-                  >
-                    {s.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-muted">
-                3. Nuance word
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {activeSecondary.tertiary.map((word, idx) => (
-                  <button
-                    key={word}
-                    type="button"
-                    onClick={() => setTertiaryIdx(idx)}
-                    className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
-                      idx === tertiaryIdx
-                        ? 'border-sage bg-sage text-white'
-                        : 'border-line bg-card text-main hover:bg-subtle'
-                    }`}
-                  >
-                    {word}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
         </div>
 
-        {/* Log Form & Journal */}
-        <div className="space-y-5 lg:col-span-6">
-          <div className="rounded-2xl border border-line bg-app/60 p-4">
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span
-                className="rounded-full px-2.5 py-0.5 text-xs font-semibold text-white"
-                style={{ backgroundColor: activeCore.color }}
-              >
-                {activeCore.name}
-              </span>
-              <span className="text-muted">→</span>
-              <span className="font-medium text-main">{activeSecondary.name}</span>
-              <span className="text-muted">→</span>
-              <span className="font-semibold text-sage">{activeTertiary}</span>
-            </div>
-            <p className="mt-2 text-xs text-muted">{activeCore.description}</p>
-
-            <div className="mt-4">
-              <div className="mb-1.5 flex items-center justify-between text-xs">
-                <label htmlFor="feeling-intensity" className="font-medium text-main">
-                  Intensity
-                </label>
-                <span className="tabular-nums font-semibold text-sage">{intensity}/5</span>
-              </div>
-              <input
-                id="feeling-intensity"
-                type="range"
-                min={1}
-                max={5}
-                step={1}
-                value={intensity}
-                onChange={(e) => setIntensity(Number(e.target.value))}
-                className="calm-slider w-full"
-              />
-            </div>
-
-            <div className="mt-4">
-              <label htmlFor="feeling-note" className="mb-1 block text-xs font-medium text-main">
-                Optional trigger or underlying need
-              </label>
-              <textarea
-                id="feeling-note"
-                rows={2}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="What brought this up? What might help right now?"
-                className="w-full rounded-xl border border-line bg-card px-3 py-2 text-sm text-main placeholder:text-muted/70 focus:border-sage focus:outline-none focus:ring-2 focus:ring-sage/20"
-              />
-            </div>
-
-            <button
-              type="button"
-              onClick={handleSave}
-              className="mt-4 w-full rounded-xl bg-sage px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-sage-hover"
-            >
-              Log Feeling
-            </button>
+        <div className="grid gap-6">
+          <div aria-live="polite">
+            <p className="flex flex-wrap items-center gap-x-2.5 text-sm text-soft">
+              <span className="dot" style={{ background: activeCore.color }} aria-hidden="true" />
+              {activeCore.name}, {activeSecondary.name.toLowerCase()}
+            </p>
+            <p className="serif mt-3 text-[clamp(40px,5vw,60px)] leading-none tracking-[-0.03em]">{activeTertiary}</p>
+            <p className="mt-3 max-w-[48ch] text-soft">{activeCore.description}</p>
           </div>
 
-          {/* Journal List */}
-          <div>
-            <div className="mb-2.5 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-main">Feelings Journal</h3>
-              <span className="tabular-nums text-xs text-muted">{feelingLogs.length} saved</span>
+          <div role="group" aria-label="Core emotion" className="chips">
+            {FEELING_WHEEL.map((c, idx) => (
+              <button key={c.name} type="button" className="chip" aria-pressed={idx === coreIdx} onClick={() => handleSelectCore(idx)}>
+                <span className="dot" style={{ background: c.color }} aria-hidden="true" />
+                {c.name}
+              </button>
+            ))}
+          </div>
+          <div role="group" aria-label={`Kinds of ${activeCore.name.toLowerCase()}`} className="chips border-t border-line pt-5">
+            {activeCore.secondaries.map((s, idx) => (
+              <button
+                key={s.name}
+                type="button"
+                className="chip"
+                aria-pressed={idx === secondaryIdx}
+                onClick={() => {
+                  setSecondaryIdx(idx);
+                  setTertiaryIdx(0);
+                }}
+              >
+                {s.name}
+              </button>
+            ))}
+          </div>
+          <div role="group" aria-label="Closest word" className="chips border-t border-line pt-5">
+            {activeSecondary.tertiary.map((word, idx) => (
+              <button key={word} type="button" className="chip" aria-pressed={idx === tertiaryIdx} onClick={() => setTertiaryIdx(idx)}>
+                {word}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid gap-4 border-t border-line pt-5">
+            <Slider id="feeling-intensity" label="How strong is it?" value={intensity} onChange={setIntensity} />
+            <div>
+              <label htmlFor="feeling-note" className="label">
+                What brought it up, or what might help? (optional)
+              </label>
+              <textarea id="feeling-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} className="field" />
             </div>
-
-            {feelingLogs.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-line bg-app/30 px-4 py-6 text-center text-xs text-muted">
-                <svg viewBox="0 0 32 20" className="mx-auto mb-2 h-5 w-8 text-sage/55" fill="none" aria-hidden="true">
-                  <path d="M2 10c3.5 0 3.5-5 7-5s3.5 10 7 10 3.5-10 7-10 3.5 5 7 5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-                </svg>
-                No feelings logged yet. Naming even one nuance lowers emotional noise.
-              </div>
-            ) : (
-              <div className="max-h-72 space-y-2.5 overflow-y-auto pr-1">
-                {feelingLogs.slice(0, 20).map((log) => {
-                  const coreMatch = FEELING_WHEEL.find((c) => c.name === log.core);
-                  return (
-                    <div
-                      key={log.id}
-                      className="rounded-2xl border border-line bg-app/50 p-3.5"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-main">
-                            <span
-                              className="inline-block h-2 w-2 rounded-full"
-                              style={{ backgroundColor: coreMatch?.color ?? '#4A6B5D' }}
-                            />
-                            <span>{log.core}</span>
-                            <span className="text-muted">·</span>
-                            <span>{log.secondary}</span>
-                            <span className="text-muted">·</span>
-                            <span className="text-sage">{log.tertiary}</span>
-                            <span className="tabular-nums ml-1 rounded-full bg-subtle px-2 py-0.5 text-[10px] text-muted">
-                              {log.intensity}/5
-                            </span>
-                          </div>
-                          {log.note && (
-                            <p className="mt-1 text-xs leading-relaxed text-muted">{log.note}</p>
-                          )}
-                          <div className="tabular-nums mt-1 text-[11px] text-muted/80">
-                            {formatTimestamp(log.timestamp)}
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => deleteFeelingLog(log.id)}
-                          aria-label={`Delete feeling log ${log.tertiary}`}
-                          className="rounded-lg p-1.5 text-muted transition-colors hover:bg-terracotta-soft hover:text-terracotta"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+            <button type="button" className="btn btn-ink justify-self-start" onClick={handleSave}>
+              Log this feeling
+            </button>
           </div>
         </div>
       </div>
-    </section>
+
+      <div className="mt-12">
+        <div className="mb-4 flex items-baseline justify-between gap-4">
+          <h3 className="serif sub">Feelings journal</h3>
+          <span className="mono text-soft">{feelingLogs.length} saved</span>
+        </div>
+        {feelingLogs.length === 0 ? (
+          <p className="empty">Nothing logged yet. Naming even one shade of a feeling can lower the noise.</p>
+        ) : (
+          <ul className="max-h-[440px] overflow-y-auto pr-3">
+            {feelingLogs.slice(0, 20).map((log) => (
+              <li key={log.id} className="row">
+                <span
+                  className="dot mt-3 !h-2.5 !w-2.5"
+                  style={{ background: FEELING_WHEEL.find((c) => c.name === log.core)?.color }}
+                  aria-hidden="true"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="serif sub">{log.tertiary}</p>
+                  <p className="text-sm text-soft">
+                    {log.core}, {log.secondary.toLowerCase()}
+                  </p>
+                  {log.note && <p className="mt-1.5 break-words">{log.note}</p>}
+                </div>
+                <div className="mono pt-1.5 text-right text-soft">
+                  <div>{log.intensity}/5</div>
+                  <div>{formatTimestamp(log.timestamp)}</div>
+                </div>
+                <DeleteButton label={`Delete feeling log ${log.tertiary}`} onClick={() => deleteFeelingLog(log.id)} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Panel>
   );
 }

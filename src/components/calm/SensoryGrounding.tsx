@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Check, RotateCcw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
+import { Panel, Rail, TickButton } from '../ui/kit';
 
 interface SenseGroup {
   count: number;
@@ -23,8 +24,6 @@ export function SensoryGrounding() {
   const [notes, setNotes] = useState<Record<string, string>>({});
 
   const completedCount = Object.values(checked).filter(Boolean).length;
-  const pct = Math.round((completedCount / TOTAL_ITEMS) * 100);
-
   const handleToggle = (key: string) => {
     setChecked((prev) => ({ ...prev, [key]: !prev[key] }));
   };
@@ -35,89 +34,66 @@ export function SensoryGrounding() {
   };
 
   return (
-    <section className="rounded-3xl border border-line bg-card p-5 shadow-soft sm:p-6">
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight text-main">
-            5-4-3-2-1 Sensory Grounding
-          </h2>
-          <p className="mt-0.5 text-sm text-muted">
-            Anchor attention gently in the room around you. Text notes are optional.
-          </p>
-        </div>
+    <Panel
+      title="Five senses"
+      sub="Count down from five to bring your attention back to the room. Notes are optional."
+      aside={
+        <button type="button" className="btn btn-glass" onClick={handleReset}>
+          <RotateCcw aria-hidden="true" />
+          <span>Reset</span>
+        </button>
+      }
+    >
+      <Rail value={completedCount / TOTAL_ITEMS} />
+      <p className="mono mb-6 mt-3 text-soft" aria-live="polite">
+        {completedCount} of {TOTAL_ITEMS} noticed
+      </p>
 
-        <div className="flex items-center gap-2">
-          <span className="tabular-nums rounded-full bg-subtle px-3 py-1 text-xs font-medium text-sage">
-            {completedCount}/{TOTAL_ITEMS}
-          </span>
-          <button
-            type="button"
-            onClick={handleReset}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-line px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:bg-subtle hover:text-main"
-          >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Reset</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="mb-5 h-2 w-full overflow-hidden rounded-full bg-subtle">
-        <div
-          className="h-full rounded-full bg-sage transition-all duration-300"
-          style={{ width: `${pct}%` }}
-        />
-      </div>
-
-      <div className="space-y-4">
-        {SENSES.map((group) => (
-          <div key={group.sense} className="rounded-2xl border border-line bg-app/50 p-4">
-            <div className="mb-2.5 flex items-baseline gap-2">
-              <span className="tabular-nums inline-flex h-6 w-6 items-center justify-center rounded-full bg-sage text-xs font-semibold text-white">
+      {SENSES.map((group) => {
+        const found = Array.from({ length: group.count }, (_, i) => checked[`${group.sense}_${i}`]).filter(Boolean).length;
+        return (
+          <div key={group.sense} className="grid gap-x-10 gap-y-3 border-t border-line py-6 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+            <div className="flex items-center gap-5 md:items-start">
+              <span
+                className="serif w-11 text-[72px] leading-[0.82] tracking-[-0.04em] [font-variant-numeric:lining-nums]"
+                style={{
+                  color: found === group.count ? 'var(--tone)' : undefined,
+                  transition: 'color 500ms ease',
+                }}
+              >
                 {group.count}
               </span>
-              <span className="text-sm font-semibold text-main">{group.sense}</span>
-              <span className="text-xs text-muted">— {group.prompt}</span>
+              <div>
+                <h3 className="serif sub">{group.sense}</h3>
+                <p className="text-sm text-soft">{group.prompt}</p>
+              </div>
             </div>
-
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="grid content-start gap-x-8 sm:grid-cols-2">
               {Array.from({ length: group.count }, (_, idx) => {
                 const key = `${group.sense}_${idx}`;
                 const isDone = Boolean(checked[key]);
                 return (
-                  <div
-                    key={key}
-                    className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 transition-colors ${
-                      isDone ? 'border-sage/40 bg-subtle/60' : 'border-line bg-card'
-                    }`}
-                  >
-                    <button
-                      type="button"
+                  <div key={key} className="flex items-center gap-4">
+                    <TickButton
+                      on={isDone}
+                      label={`${group.sense} ${idx + 1} of ${group.count}`}
                       onClick={() => handleToggle(key)}
-                      aria-label={`Mark ${group.sense} item ${idx + 1} ${isDone ? 'incomplete' : 'complete'}`}
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
-                        isDone
-                          ? 'border-sage bg-sage text-white'
-                          : 'border-muted/40 bg-card hover:border-sage'
-                      }`}
-                    >
-                      {isDone && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
-                    </button>
+                    />
                     <input
                       type="text"
+                      aria-label={`${group.sense} note ${idx + 1}`}
                       value={notes[key] ?? ''}
                       onChange={(e) => setNotes((prev) => ({ ...prev, [key]: e.target.value }))}
-                      placeholder={group.placeholder}
-                      className={`min-w-0 flex-1 bg-transparent text-xs text-main placeholder:text-muted/60 focus:outline-none ${
-                        isDone ? 'line-through opacity-75' : ''
-                      }`}
+                      placeholder={idx === 0 ? group.placeholder : ''}
+                      className="line-field min-w-0 flex-1 !border-line text-base"
                     />
                   </div>
                 );
               })}
             </div>
           </div>
-        ))}
-      </div>
-    </section>
+        );
+      })}
+    </Panel>
   );
 }

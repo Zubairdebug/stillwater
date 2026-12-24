@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { AlertCircle, Trash2 } from 'lucide-react';
 import { BLOCKER_REASONS } from '../../data/cortisolHabits';
 import { useStillwater } from '../../store/StillwaterContext';
 import {
@@ -9,6 +8,7 @@ import {
   getLocalDateString,
   HOUR_SLOTS,
 } from '../../utils/date';
+import { DeleteButton, Panel, Slider } from '../ui/kit';
 import { TwoMinUnfreezeTimer } from './TwoMinUnfreezeTimer';
 
 const BLOCKER_ADVICE: Record<string, string> = {
@@ -93,282 +93,138 @@ export function HourlyBlockerLog() {
   }, [hourlyLogs]);
 
   return (
-    <section className="space-y-5 rounded-3xl border border-line bg-card p-5 shadow-soft sm:p-6">
-      <div>
-        <h2 className="text-lg font-semibold tracking-tight text-main">
-          Hour-by-Hour Log &amp; Task Blockers
-        </h2>
-        <p className="mt-0.5 text-sm text-muted">
-          Spot mood, brain fog, and friction patterns across your day without judgment.
-        </p>
-      </div>
-
-      {/* 2-Minute Unfreeze Timer */}
+    <div className="stack">
       <TwoMinUnfreezeTimer activeStep={microStep || stuckTask || undefined} />
 
-      {/* Logger Form */}
-      <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl border border-line bg-app/50 p-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label htmlFor="hourly-date" className="mb-1 block text-xs font-medium text-muted">
-              Date
-            </label>
-            <input
-              id="hourly-date"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value || todayKey)}
-              className="w-full rounded-xl border border-line bg-card px-3 py-2 text-sm text-main focus:border-sage focus:outline-none"
-            />
-          </div>
-          <div>
-            <label htmlFor="hourly-slot" className="mb-1 block text-xs font-medium text-muted">
-              Hour slot
-            </label>
-            <select
-              id="hourly-slot"
-              value={hour}
-              onChange={(e) => setHour(e.target.value)}
-              className="tabular-nums w-full rounded-xl border border-line bg-card px-3 py-2 text-sm text-main focus:border-sage focus:outline-none"
-            >
-              {HOUR_SLOTS.map((slot) => (
-                <option key={slot} value={slot}>
-                  {slot}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <div className="mb-1 flex items-center justify-between text-xs">
-              <label htmlFor="hourly-mood" className="font-medium text-main">
-                Mood
+      <Panel title="Log an hour" sub="Notice mood, fog, and friction across the day, without judgment.">
+        <form onSubmit={handleSubmit} className="grid gap-7">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label htmlFor="hourly-date" className="label">
+                Date
               </label>
-              <span className="tabular-nums font-semibold text-sage">{mood}/5</span>
+              <input id="hourly-date" type="date" value={date} onChange={(e) => setDate(e.target.value || todayKey)} className="field" />
             </div>
-            <input
-              id="hourly-mood"
-              type="range"
-              min={1}
-              max={5}
-              value={mood}
-              onChange={(e) => setMood(Number(e.target.value))}
-              className="calm-slider w-full"
-            />
-          </div>
-          <div>
-            <div className="mb-1 flex items-center justify-between text-xs">
-              <label htmlFor="hourly-fog" className="font-medium text-main">
-                Brain Fog (1 clear · 5 heavy)
+            <div>
+              <label htmlFor="hourly-slot" className="label">
+                Hour
               </label>
-              <span className="tabular-nums font-semibold text-terracotta">{fog}/5</span>
+              <select id="hourly-slot" value={hour} onChange={(e) => setHour(e.target.value)} className="field">
+                {HOUR_SLOTS.map((slot) => (
+                  <option key={slot} value={slot}>
+                    {slot}
+                  </option>
+                ))}
+              </select>
             </div>
-            <input
-              id="hourly-fog"
-              type="range"
-              min={1}
-              max={5}
-              value={fog}
-              onChange={(e) => setFog(Number(e.target.value))}
-              className="calm-slider w-full"
-            />
+            <Slider id="hourly-mood" label="Mood" hint="1 low, 5 good" value={mood} onChange={setMood} />
+            <Slider id="hourly-fog" label="Brain fog" hint="1 clear, 5 heavy" value={fog} onChange={setFog} />
           </div>
-        </div>
 
-        <div>
-          <label htmlFor="hourly-activity" className="mb-1 block text-xs font-medium text-muted">
-            Activity
-          </label>
-          <input
-            id="hourly-activity"
-            type="text"
-            value={activity}
-            onChange={(e) => setActivity(e.target.value)}
-            placeholder="What did you do or try to do this hour?"
-            className="w-full rounded-xl border border-line bg-card px-3.5 py-2 text-sm text-main placeholder:text-muted/70 focus:border-sage focus:outline-none focus:ring-2 focus:ring-sage/20"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label htmlFor="hourly-stuck" className="mb-1 block text-xs font-medium text-muted">
-              Stuck task (optional)
+            <label htmlFor="hourly-activity" className="label">
+              What did you do, or try to do?
             </label>
-            <input
-              id="hourly-stuck"
-              type="text"
-              value={stuckTask}
-              onChange={(e) => setStuckTask(e.target.value)}
-              placeholder="Task causing friction or avoidance"
-              className="w-full rounded-xl border border-line bg-card px-3.5 py-2 text-sm text-main placeholder:text-muted/70 focus:border-sage focus:outline-none focus:ring-2 focus:ring-sage/20"
-            />
+            <input id="hourly-activity" type="text" value={activity} onChange={(e) => setActivity(e.target.value)} className="field" />
           </div>
-          <div>
-            <label htmlFor="hourly-micro" className="mb-1 block text-xs font-medium text-muted">
-              2-minute micro-step (optional)
-            </label>
-            <input
-              id="hourly-micro"
-              type="text"
-              value={microStep}
-              onChange={(e) => setMicroStep(e.target.value)}
-              placeholder="Smallest possible first move"
-              className="w-full rounded-xl border border-line bg-card px-3.5 py-2 text-sm text-main placeholder:text-muted/70 focus:border-sage focus:outline-none focus:ring-2 focus:ring-sage/20"
-            />
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label htmlFor="hourly-stuck" className="label">
+                Stuck on (optional)
+              </label>
+              <input id="hourly-stuck" type="text" value={stuckTask} onChange={(e) => setStuckTask(e.target.value)} className="field" />
+            </div>
+            <div>
+              <label htmlFor="hourly-micro" className="label">
+                Smallest first move (optional)
+              </label>
+              <input id="hourly-micro" type="text" value={microStep} onChange={(e) => setMicroStep(e.target.value)} className="field" />
+            </div>
           </div>
-        </div>
-
-        <div>
-          <div className="mb-1.5 text-xs font-medium text-muted">Blocker reasons (optional)</div>
-          <div className="flex flex-wrap gap-2">
-            {BLOCKER_REASONS.map((reason) => {
-              const active = blockers.includes(reason);
-              return (
+          <div role="group" aria-labelledby="blocker-label">
+            <p id="blocker-label" className="label">
+              What’s in the way? (optional)
+            </p>
+            <div className="chips">
+              {BLOCKER_REASONS.map((reason) => (
                 <button
                   key={reason}
                   type="button"
+                  className="chip"
+                  aria-pressed={blockers.includes(reason)}
                   onClick={() => toggleBlocker(reason)}
-                  className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                    active
-                      ? 'border-terracotta bg-terracotta-soft text-terracotta'
-                      : 'border-line bg-card text-muted hover:text-main'
-                  }`}
                 >
                   {reason}
                 </button>
-              );
-            })}
+              ))}
+            </div>
           </div>
-        </div>
+          <button type="submit" className="btn btn-ink justify-self-start">
+            Save this hour
+          </button>
+        </form>
+      </Panel>
 
-        <button
-          type="submit"
-          className="rounded-xl bg-sage px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-sage-hover"
-        >
-          Save Hourly Entry
-        </button>
-      </form>
-
-      {/* Top Blocker Pattern */}
-      {topBlocker && (
-        <div className="flex items-start gap-3 rounded-2xl border border-terracotta/25 bg-terracotta-soft p-4">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-terracotta" aria-hidden="true" />
-          <div className="text-xs leading-relaxed text-main">
-            <span className="font-semibold">Top blocker pattern:</span>{' '}
-            <span className="font-semibold text-terracotta">{topBlocker.name}</span>{' '}
-            <span className="tabular-nums text-muted">({topBlocker.count}× logged)</span> —{' '}
-            <span className="text-muted">{BLOCKER_ADVICE[topBlocker.name] ?? ''}</span>
-          </div>
-        </div>
-      )}
-
-      {/* Filter & Entries */}
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-main">
-            Logged Hours{' '}
-            <span className="tabular-nums text-xs font-normal text-muted">
-              ({visibleLogs.length})
-            </span>
-          </h3>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-xl border border-line bg-app p-1 text-xs">
-              <button
-                type="button"
-                onClick={() => setFilterMode('date')}
-                className={`rounded-lg px-2.5 py-1 font-medium transition-colors ${
-                  filterMode === 'date' ? 'bg-card text-sage shadow-sm' : 'text-muted'
-                }`}
-              >
-                By Date
+      <Panel
+        title="Logged hours"
+        aside={
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="seg glass" role="group" aria-label="Which hours to show">
+              <button type="button" aria-pressed={filterMode === 'date'} onClick={() => setFilterMode('date')}>
+                One day
               </button>
-              <button
-                type="button"
-                onClick={() => setFilterMode('all')}
-                className={`rounded-lg px-2.5 py-1 font-medium transition-colors ${
-                  filterMode === 'all' ? 'bg-card text-sage shadow-sm' : 'text-muted'
-                }`}
-              >
-                All Dates
+              <button type="button" aria-pressed={filterMode === 'all'} onClick={() => setFilterMode('all')}>
+                All days
               </button>
             </div>
             {filterMode === 'date' && (
               <input
                 type="date"
-                aria-label="Filter logs by date"
+                aria-label="Day to show"
                 value={filterDate}
                 onChange={(e) => setFilterDate(e.target.value || todayKey)}
-                className="rounded-xl border border-line bg-app px-2.5 py-1.5 text-xs text-main focus:border-sage focus:outline-none"
+                className="field !w-auto"
               />
             )}
           </div>
-        </div>
-
-        {visibleLogs.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-line bg-app/30 px-4 py-6 text-center text-xs text-muted">
-            No entries for this view yet. Log an hour above to start noticing patterns.
-          </div>
-        ) : (
-          <div className="space-y-2.5">
-            {visibleLogs.map((log) => (
-              <div key={log.id} className="rounded-2xl border border-line bg-app/50 p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="tabular-nums rounded-lg bg-card px-2 py-0.5 font-semibold text-main">
-                        {formatReadableDate(log.date)} · {log.hour}
-                      </span>
-                      <span className="tabular-nums rounded-full bg-subtle px-2 py-0.5 font-medium text-sage">
-                        Mood {log.mood}/5
-                      </span>
-                      <span className="tabular-nums rounded-full bg-terracotta-soft px-2 py-0.5 font-medium text-terracotta">
-                        Fog {log.fog}/5
-                      </span>
-                    </div>
-                    {log.activity && (
-                      <div className="text-sm font-medium text-main">{log.activity}</div>
-                    )}
-                    {log.stuckTask && (
-                      <div className="text-xs text-muted">
-                        <span className="font-semibold text-main">Stuck on:</span> {log.stuckTask}
-                      </div>
-                    )}
-                    {log.microStep && (
-                      <div className="text-xs text-sage">
-                        <span className="font-semibold">2m step:</span> {log.microStep}
-                      </div>
-                    )}
-                    {log.blockers.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {log.blockers.map((b) => (
-                          <span
-                            key={b}
-                            className="rounded-full bg-terracotta-soft px-2 py-0.5 text-[11px] font-medium text-terracotta"
-                          >
-                            {b}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => deleteHourlyLog(log.id)}
-                    aria-label={`Delete hourly log at ${log.hour}`}
-                    className="rounded-lg p-1.5 text-muted hover:bg-terracotta-soft hover:text-terracotta"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            ))}
+        }
+      >
+        {topBlocker && (
+          <div className="mb-8 border-t border-line pt-6">
+            <p className="text-sm text-soft">
+              Most common blocker, logged {topBlocker.count} {topBlocker.count === 1 ? 'time' : 'times'}
+            </p>
+            <p className="serif mt-1 text-[34px] leading-tight tracking-[-0.02em]">{topBlocker.name}</p>
+            <p className="mt-2 max-w-[60ch]">{BLOCKER_ADVICE[topBlocker.name] ?? ''}</p>
           </div>
         )}
-      </div>
-    </section>
+
+        {visibleLogs.length === 0 ? (
+          <p className="empty">Nothing logged here yet. Save an hour above to start noticing patterns.</p>
+        ) : (
+          <ul>
+            {visibleLogs.map((log) => (
+              <li key={log.id} className="row flex-wrap sm:flex-nowrap">
+                <div className="mono w-28 shrink-0 pt-1.5 text-soft">
+                  <div className="text-ink">{log.hour}</div>
+                  <div>{formatReadableDate(log.date)}</div>
+                </div>
+                <div className="order-3 min-w-0 basis-full break-words sm:order-none sm:flex-1 sm:basis-0">
+                  <p className="serif sub">{log.activity || log.stuckTask}</p>
+                  {log.activity && log.stuckTask && <p className="mt-1">Stuck on {log.stuckTask}</p>}
+                  {log.microStep && <p className="mt-1">First move: {log.microStep}</p>}
+                  {log.blockers.length > 0 && <p className="mt-1 text-sm text-soft">{log.blockers.join(', ')}</p>}
+                </div>
+                <div className="mono ml-auto pt-1.5 text-right text-soft">
+                  <div>Mood {log.mood}/5</div>
+                  <div>Fog {log.fog}/5</div>
+                </div>
+                <DeleteButton label={`Delete hourly log at ${log.hour}`} onClick={() => deleteHourlyLog(log.id)} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+    </div>
   );
 }

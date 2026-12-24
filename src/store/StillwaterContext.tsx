@@ -177,7 +177,7 @@ export function StillwaterProvider({ children }: { children: React.ReactNode }) 
     }
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', theme === 'dark' ? '#161C19' : '#4A6B5D');
+      meta.setAttribute('content', theme === 'dark' ? '#0C1010' : '#EEF0EB');
     }
   }, [theme]);
 

@@ -40,138 +40,65 @@ export function CopingToolkit() {
   };
 
   return (
-    <section className="space-y-5">
-      <div className="rounded-3xl border border-line bg-card p-5 shadow-soft sm:p-6">
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold tracking-tight text-main">
-              Evidence-Based Coping Toolkit
-            </h2>
-            <p className="mt-0.5 text-sm text-muted">
-              13 practical strategies. Bookmark the ones that fit your nervous system into My Saved
-              Plan.
-            </p>
-          </div>
-          <span className="tabular-nums rounded-full bg-subtle px-3 py-1 text-xs font-medium text-sage">
-            {savedStrategies.length} saved
-          </span>
-        </div>
-
-        {/* Search */}
-        <div className="relative mb-3.5">
-          <Search
-            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
-            aria-hidden="true"
-          />
+    <section aria-label="Coping toolkit">
+      <div className="mb-9 grid gap-6">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-0 top-1/2 h-5 w-5 -translate-y-1/2 text-soft" aria-hidden="true" />
           <input
             type="search"
+            aria-label="Search strategies"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search strategies (e.g., cold water, sleep, walk, safety)..."
-            className="w-full rounded-xl border border-line bg-app py-2.5 pl-10 pr-4 text-sm text-main placeholder:text-muted/70 focus:border-sage focus:outline-none focus:ring-2 focus:ring-sage/20"
+            placeholder="Cold water, sleep, a walk"
+            className="line-field serif !pl-9 text-[clamp(24px,3vw,34px)] tracking-[-0.02em]"
           />
         </div>
-
-        {/* Filter pills */}
-        <div className="flex flex-wrap gap-2">
-          {STRATEGY_CATEGORIES.map((cat) => {
-            const active = cat === category;
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setCategory(cat)}
-                className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-                  active
-                    ? 'border-sage bg-sage text-white'
-                    : 'border-line bg-app text-muted hover:bg-subtle hover:text-main'
-                }`}
-              >
-                {cat}
-                {cat === 'My Saved Plan' && (
-                  <span className="tabular-nums ml-1.5 opacity-80">({savedStrategies.length})</span>
-                )}
-              </button>
-            );
-          })}
+        <div className="chips" role="group" aria-label="Filter strategies">
+          {STRATEGY_CATEGORIES.map((cat) => (
+            <button key={cat} type="button" className="chip" aria-pressed={cat === category} onClick={() => setCategory(cat)}>
+              {cat === 'My Saved Plan' ? `My plan (${savedStrategies.length})` : cat}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Cards */}
       {filtered.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-line bg-card p-8 text-center text-sm text-muted">
+        <p className="empty">
           {category === 'My Saved Plan'
-            ? 'You have not bookmarked any strategies yet. Tap "Save to Plan" on any card to build your go-to list.'
-            : 'No strategies match that filter. Try clearing your search.'}
-        </div>
+            ? 'Your plan is empty. Save any card and it will wait here for a hard day.'
+            : 'Nothing matches. Try another word, or choose All.'}
+        </p>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid gap-5 md:grid-cols-2">
           {filtered.map((s) => {
             const isSaved = savedStrategies.includes(s.id);
             return (
-              <article
-                key={s.id}
-                className="flex flex-col justify-between rounded-3xl border border-line bg-card p-5 shadow-soft"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <span className="inline-flex rounded-full bg-subtle px-2.5 py-0.5 text-[11px] font-medium text-sage">
-                        {s.duration}
-                      </span>
-                      <h3 className="mt-2 text-base font-semibold leading-snug text-main">
-                        {s.title}
-                      </h3>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleToggle(s.id, s.title)}
-                      aria-label={isSaved ? `Remove ${s.title} from saved plan` : `Save ${s.title} to plan`}
-                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
-                        isSaved
-                          ? 'border-sage/40 bg-subtle text-sage'
-                          : 'border-line bg-app text-muted hover:text-main'
-                      }`}
-                    >
-                      {isSaved ? (
-                        <>
-                          <BookmarkCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Saved</span>
-                        </>
-                      ) : (
-                        <>
-                          <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Save to Plan</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-
-                  <p className="mt-2.5 text-sm leading-relaxed text-muted">{s.summary}</p>
-
-                  <div className="mt-3.5 space-y-2 rounded-2xl bg-app/60 p-3.5 text-xs leading-relaxed">
-                    <div>
-                      <span className="font-semibold text-main">How to try it:</span>{' '}
-                      <span className="text-muted">{s.howTo}</span>
-                    </div>
-                    <div>
-                      <span className="font-semibold text-main">Best when:</span>{' '}
-                      <span className="text-muted">{s.whenToUse}</span>
-                    </div>
-                  </div>
+              <article key={s.id} className="panel glass flex flex-col !p-7">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="mono text-soft">{s.duration}</span>
+                  <button
+                    type="button"
+                    className="chip"
+                    aria-pressed={isSaved}
+                    aria-label={isSaved ? `Remove ${s.title} from my plan` : `Save ${s.title} to my plan`}
+                    onClick={() => handleToggle(s.id, s.title)}
+                  >
+                    {isSaved ? <BookmarkCheck className="h-4 w-4" aria-hidden="true" /> : <Bookmark className="h-4 w-4" aria-hidden="true" />}
+                    {isSaved ? 'Saved' : 'Save'}
+                  </button>
                 </div>
-
-                <div className="mt-3.5 flex flex-wrap gap-1.5">
-                  {s.categories.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-full border border-line bg-app px-2 py-0.5 text-[10px] font-medium text-muted"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
+                <h2 className="serif mt-8 text-[30px] leading-[1.1] tracking-[-0.02em]">{s.title}</h2>
+                <p className="mt-3 text-soft">{s.summary}</p>
+                <dl className="mt-6 grid gap-4 border-t border-line pt-5">
+                  <div>
+                    <dt className="text-sm font-medium">How to try it</dt>
+                    <dd className="mt-1">{s.howTo}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-sm font-medium">Best when</dt>
+                    <dd className="mt-1 text-soft">{s.whenToUse}</dd>
+                  </div>
+                </dl>
               </article>
             );
           })}

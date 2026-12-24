@@ -1,88 +1,98 @@
 import { useState } from 'react';
-import { Check, Calendar } from 'lucide-react';
 import { CORTISOL_HABITS } from '../../data/cortisolHabits';
 import { useStillwater } from '../../store/StillwaterContext';
 import { formatReadableDate, getLocalDateString } from '../../utils/date';
+import { Panel, Tick } from '../ui/kit';
+
+/** Where each anchor sits along the day, in the same order as CORTISOL_HABITS. */
+const DAY_POINTS = [
+  { x: 60, y: 96 },
+  { x: 142, y: 28 },
+  { x: 318, y: 92 },
+  { x: 236, y: 60 },
+  { x: 490, y: 142 },
+  { x: 404, y: 122 },
+];
 
 export function CortisolChecklist() {
   const { cortisolChecklistState, toggleCortisolHabit } = useStillwater();
   const [selectedDate, setSelectedDate] = useState(getLocalDateString());
 
   const completedIds = cortisolChecklistState[selectedDate] ?? [];
-  const pct = Math.round((completedIds.length / CORTISOL_HABITS.length) * 100);
 
   return (
-    <section className="rounded-3xl border border-line bg-card p-5 shadow-soft sm:p-6">
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight text-main">
-            Daily Cortisol Rhythm Checklist
-          </h2>
-          <p className="mt-0.5 text-sm text-muted">
-            Gentle circadian anchors for {formatReadableDate(selectedDate)}.
-          </p>
-        </div>
-
-        <label className="inline-flex items-center gap-2 rounded-xl border border-line bg-app px-3 py-2 text-xs font-medium text-main">
-          <Calendar className="h-3.5 w-3.5 text-sage" aria-hidden="true" />
+    <Panel
+      title="Daily rhythm"
+      sub="Cortisol naturally peaks in the morning and eases by night. Six anchors help it keep that shape."
+      aside={
+        <label className="text-[13px] font-medium">
+          <span className="sr-only">Date</span>
           <input
             type="date"
             value={selectedDate}
             onChange={(e) => setSelectedDate(e.target.value || getLocalDateString())}
-            className="bg-transparent text-xs text-main focus:outline-none"
+            className="field"
           />
         </label>
-      </div>
-
-      <div className="mb-2 flex items-center justify-between text-xs text-muted">
-        <span>Progress</span>
-        <span className="tabular-nums font-semibold text-sage">
-          {completedIds.length}/{CORTISOL_HABITS.length} ({pct}%)
-        </span>
-      </div>
-      <div className="mb-5 h-2 w-full overflow-hidden rounded-full bg-subtle">
-        <div
-          className="h-full rounded-full bg-sage transition-all duration-300"
-          style={{ width: `${pct}%` }}
+      }
+    >
+      <svg viewBox="0 0 560 176" className="art mx-auto max-w-[760px]" aria-hidden="true">
+        <path className="thin" d="M10 160H550" />
+        <path
+          className="ac fl"
+          d="M10 128C44 122 62 92 88 56C108 28 146 10 176 40C214 78 268 60 318 92C372 126 430 128 550 150V160H10Z"
+          style={{ stroke: 'none' }}
         />
+        <path
+          className="ac"
+          d="M10 128C44 122 62 92 88 56C108 28 146 10 176 40C214 78 268 60 318 92C372 126 430 128 550 150"
+        />
+        {CORTISOL_HABITS.map((habit, i) => {
+          const on = completedIds.includes(habit.id);
+          return (
+            <circle
+              key={habit.id}
+              cx={DAY_POINTS[i].x}
+              cy={DAY_POINTS[i].y}
+              r={on ? 9 : 6}
+              fill={on ? 'var(--tone)' : 'var(--canvas)'}
+              stroke="var(--tone)"
+              strokeWidth="1.7"
+              style={{ transition: 'all 400ms ease' }}
+            />
+          );
+        })}
+      </svg>
+      <div className="mono mx-auto mt-1 flex max-w-[760px] justify-between text-soft">
+        <span>Morning</span>
+        <span>Afternoon</span>
+        <span>Night</span>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+      <p className="mt-9 pb-4 text-sm text-soft" aria-live="polite">
+        {completedIds.length} of {CORTISOL_HABITS.length} for {formatReadableDate(selectedDate)}
+      </p>
+      <div className="grid gap-x-12 md:grid-cols-2">
         {CORTISOL_HABITS.map((habit) => {
-          const isChecked = completedIds.includes(habit.id);
+          const on = completedIds.includes(habit.id);
           return (
             <button
               key={habit.id}
               type="button"
+              className="row"
+              aria-pressed={on}
               onClick={() => toggleCortisolHabit(selectedDate, habit.id)}
-              className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition-colors ${
-                isChecked
-                  ? 'border-sage/40 bg-subtle/60'
-                  : 'border-line bg-app/40 hover:bg-subtle/40'
-              }`}
             >
-              <span
-                className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
-                  isChecked ? 'border-sage bg-sage text-white' : 'border-muted/40 bg-card'
-                }`}
-              >
-                {isChecked && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
-              </span>
+              <Tick on={on} />
               <span className="min-w-0">
-                <span
-                  className={`block text-sm font-semibold ${
-                    isChecked ? 'text-sage line-through decoration-sage/50' : 'text-main'
-                  }`}
-                >
-                  {habit.title}
-                </span>
-                <span className="mt-0.5 block text-xs text-muted">{habit.detail}</span>
-                <span className="mt-1 block text-[11px] text-muted/85">{habit.why}</span>
+                <span className="serif sub block">{habit.title}</span>
+                <span className="mt-1 block">{habit.detail}</span>
+                <span className="mt-0.5 block text-sm text-soft">{habit.why}</span>
               </span>
             </button>
           );
         })}
       </div>
-    </section>
+    </Panel>
   );
 }

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Gauge } from 'lucide-react';
+import { InnerWeather } from '../ui/InnerWeather';
+import { Panel, Slider } from '../ui/kit';
 
 export function BurnoutCheck() {
   const [drained, setDrained] = useState(3);
@@ -29,7 +30,6 @@ export function BurnoutCheck() {
     if (avg >= 3.8) {
       return {
         label: 'High Stress Load',
-        tone: 'terracotta' as const,
         summary: 'Your system is signaling depletion—not personal weakness. Shift into gentle triage mode today.',
         tips,
       };
@@ -37,7 +37,6 @@ export function BurnoutCheck() {
     if (avg >= 2.5) {
       return {
         label: 'Moderate Strain',
-        tone: 'sage' as const,
         summary: 'You are carrying meaningful friction. Early pacing right now prevents deeper burnout later.',
         tips:
           tips.length > 0
@@ -47,7 +46,6 @@ export function BurnoutCheck() {
     }
     return {
       label: 'Steady Capacity',
-      tone: 'sage' as const,
       summary: 'Your stress load looks manageable right now—great moment to reinforce gentle rhythm anchors.',
       tips: ['Stay curious about what is keeping energy steady today, and avoid over-booking tomorrow.'],
     };
@@ -78,76 +76,41 @@ export function BurnoutCheck() {
   ];
 
   return (
-    <section className="rounded-3xl border border-line bg-card p-5 shadow-soft sm:p-6">
-      <div className="mb-5 flex items-start gap-3">
-        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-subtle text-sage">
-          <Gauge className="h-4 w-4" aria-hidden="true" />
-        </span>
+    <Panel title="Burnout check-in" sub="Move each slider to where you are today. The water shows how much you are carrying.">
+      <div className="split">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-main">
-            Burnout &amp; Stress Load Check-in
-          </h2>
-          <p className="mt-0.5 text-sm text-muted">
-            Slide all three axes (`1` low → `5` intense) for tailored recovery guidance.
-          </p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-        {axes.map((axis) => (
-          <div key={axis.id} className="rounded-2xl border border-line bg-app/50 p-4">
-            <div className="mb-1 flex items-center justify-between gap-2">
-              <label htmlFor={`burnout-${axis.id}`} className="text-sm font-semibold text-main">
-                {axis.label}
-              </label>
-              <span className="tabular-nums rounded-full bg-subtle px-2 py-0.5 text-xs font-semibold text-sage">
-                {axis.value}/5
-              </span>
-            </div>
-            <p className="mb-3 text-xs text-muted">{axis.hint}</p>
-            <input
-              id={`burnout-${axis.id}`}
-              type="range"
-              min={1}
-              max={5}
-              step={1}
-              value={axis.value}
-              onChange={(e) => axis.setter(Number(e.target.value))}
-              className="calm-slider w-full"
-            />
+          <InnerWeather mood={6 - ineffective} anxiety={drained} energy={6 - detached} />
+          <div className="mt-6" aria-live="polite">
+            <p className="serif text-[30px] leading-tight tracking-[-0.02em]">{guidance.label}</p>
+            <p className="mono mt-1 text-soft">
+              Average {((drained + detached + ineffective) / 3).toFixed(1)} of 5
+            </p>
           </div>
-        ))}
-      </div>
-
-      <div
-        className={`mt-5 rounded-2xl border p-4 ${
-          guidance.tone === 'terracotta'
-            ? 'border-terracotta/30 bg-terracotta-soft'
-            : 'border-sage/30 bg-subtle/60'
-        }`}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span
-            className={`text-sm font-semibold ${
-              guidance.tone === 'terracotta' ? 'text-terracotta' : 'text-sage'
-            }`}
-          >
-            {guidance.label}
-          </span>
-          <span className="tabular-nums text-xs text-muted">
-            Avg {((drained + detached + ineffective) / 3).toFixed(1)}/5
-          </span>
         </div>
-        <p className="mt-1.5 text-sm text-main">{guidance.summary}</p>
-        <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-muted">
-          {guidance.tips.map((tip) => (
-            <li key={tip} className="flex items-start gap-2">
-              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sage" aria-hidden="true" />
-              <span>{tip}</span>
-            </li>
+        <div className="grid gap-5">
+          {axes.map((axis) => (
+            <Slider
+              key={axis.id}
+              id={`burnout-${axis.id}`}
+              label={axis.label}
+              hint={axis.hint}
+              value={axis.value}
+              onChange={axis.setter}
+            />
           ))}
-        </ul>
+          <div className="border-t border-line pt-5">
+            <p>{guidance.summary}</p>
+            <ul className="mt-3 grid gap-2.5 text-soft">
+              {guidance.tips.map((tip) => (
+                <li key={tip} className="flex items-baseline gap-3">
+                  <span className="dot -translate-y-0.5" aria-hidden="true" />
+                  <span>{tip}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       </div>
-    </section>
+    </Panel>
   );
 }

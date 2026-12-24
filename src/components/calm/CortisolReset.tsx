@@ -1,139 +1,82 @@
-import { useEffect, useState } from 'react';
-import { Eye, Pause, Play, RotateCcw } from 'lucide-react';
-import { playSoftChime } from '../../utils/audio';
+import { useCountdown } from '../../hooks/useCountdown';
+import { Panel, TimerButtons } from '../ui/kit';
 
 const DURATION = 60;
 
 export function CortisolReset() {
-  const [secondsLeft, setSecondsLeft] = useState(DURATION);
-  const [running, setRunning] = useState(false);
-
-  useEffect(() => {
-    if (!running) return;
-
-    const timer = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          setRunning(false);
-          playSoftChime('complete');
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [running]);
-
-  const progress = (DURATION - secondsLeft) / DURATION;
-  const radius = 58;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference * (1 - progress);
+  const { left, running, toggle, reset } = useCountdown(DURATION);
+  const progress = (DURATION - left) / DURATION;
+  /* The view opens from a narrow slit to the whole horizon as the minute passes. */
+  const half = 70 + progress * 250;
 
   const stageCue =
-    secondsLeft === 0
+    left === 0
       ? 'Complete. Let your shoulders stay dropped as you return to your day.'
-      : secondsLeft > 40
+      : left > 40
         ? 'Soften your gaze ahead and notice both far left and right edges of the room.'
-        : secondsLeft > 20
+        : left > 20
           ? 'Keep vision wide without staring at any single object. Exhale longer than you inhale.'
           : 'Unclench your tongue from the roof of your mouth and let the horizon hold your focus.';
 
-  const handleReset = () => {
-    setRunning(false);
-    setSecondsLeft(DURATION);
-  };
-
   return (
-    <section className="rounded-3xl border border-line bg-card p-5 shadow-soft sm:p-6">
-      <div className="mb-4 flex items-start gap-3">
-        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-subtle text-sage">
-          <Eye className="h-4 w-4" aria-hidden="true" />
-        </span>
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight text-main">
-            60-Second Panoramic Vision Reset
-          </h2>
-          <p className="mt-0.5 text-sm text-muted">
-            Widening visual focus to peripheral space signals safety and tapers adrenaline quickly.
+    <Panel
+      title="Wide-gaze reset"
+      sub="Sixty seconds. Widening visual focus to peripheral space signals safety and tapers adrenaline quickly."
+    >
+      <svg viewBox="0 54 640 136" className="art" aria-hidden="true">
+        <defs>
+          <linearGradient id="gaze-fade">
+            <stop offset="0" stopColor="#fff" stopOpacity="0" />
+            <stop offset="0.18" stopColor="#fff" />
+            <stop offset="0.82" stopColor="#fff" />
+            <stop offset="1" stopColor="#fff" stopOpacity="0" />
+          </linearGradient>
+          <mask id="gaze" maskUnits="userSpaceOnUse" x="0" y="0" width="640" height="190">
+            <rect
+              x="0"
+              y="0"
+              width="640"
+              height="190"
+              fill="url(#gaze-fade)"
+              style={{
+                transformOrigin: '320px 95px',
+                transform: `scaleX(${half / 320})`,
+                transition: 'transform 1s linear',
+              }}
+            />
+          </mask>
+        </defs>
+        <path className="thin" d="M0 138H640" />
+        <g mask="url(#gaze)">
+          <circle className="ac fl" cx="320" cy="106" r="44" />
+          <path
+            className="ln"
+            d="M0 128C50 96 92 88 132 112C170 134 196 92 236 106C268 118 282 136 320 137C362 137 372 112 408 104C450 94 474 132 516 112C560 90 600 106 640 126"
+          />
+          <path d="M0 138H640V190H0Z" fill="color-mix(in srgb, var(--tone) 10%, transparent)" />
+          <path className="ac waft" d="M236 152H404" />
+          <path className="ln waft back" d="M120 164H250M390 164H540" />
+          <path className="ln waft" d="M40 152H92M560 176H612M270 178H372" />
+        </g>
+      </svg>
+
+      <div className="mt-8 flex flex-wrap items-end justify-between gap-x-12 gap-y-7">
+        <div className="flex min-w-0 items-end gap-7">
+          <span className="serif text-[76px] leading-[0.8] tracking-[-0.045em] [font-variant-numeric:lining-nums_tabular-nums]">
+            {left}
+            <span className="ml-1 text-[0.4em] tracking-normal">s</span>
+          </span>
+          <p className="max-w-[42ch]" aria-live="polite">
+            {stageCue}
           </p>
         </div>
+        <TimerButtons
+          running={running}
+          startLabel={left === 0 ? 'Start again' : 'Start 60 seconds'}
+          onToggle={toggle}
+          onReset={reset}
+        />
       </div>
-
-      <div className="flex flex-col items-center gap-6 py-3 sm:flex-row sm:justify-around">
-        <div className="relative flex h-36 w-36 shrink-0 items-center justify-center">
-          <svg className="h-full w-full -rotate-90" viewBox="0 0 140 140" aria-hidden="true">
-            <circle
-              cx="70"
-              cy="70"
-              r={radius}
-              fill="none"
-              stroke="var(--bg-subtle)"
-              strokeWidth="8"
-            />
-            <circle
-              cx="70"
-              cy="70"
-              r={radius}
-              fill="none"
-              stroke="var(--accent-primary)"
-              strokeWidth="8"
-              strokeLinecap="round"
-              strokeDasharray={circumference}
-              strokeDashoffset={strokeDashoffset}
-              className="transition-all duration-300"
-            />
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="tabular-nums text-3xl font-semibold text-main">{secondsLeft}s</span>
-            <span className="text-[11px] font-medium text-muted">
-              {secondsLeft === 0 ? 'Done' : running ? 'Wide gaze' : 'Ready'}
-            </span>
-          </div>
-        </div>
-
-        <div className="max-w-md space-y-4 text-center sm:text-left">
-          <p className="text-sm leading-relaxed text-main">{stageCue}</p>
-
-          <div className="flex flex-wrap justify-center gap-2.5 sm:justify-start">
-            <button
-              type="button"
-              onClick={() => {
-                if (secondsLeft === 0) {
-                  setSecondsLeft(DURATION);
-                  setRunning(true);
-                } else {
-                  setRunning((r) => !r);
-                }
-              }}
-              className="inline-flex items-center gap-2 rounded-xl bg-sage px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-sage-hover"
-            >
-              {running ? (
-                <>
-                  <Pause className="h-4 w-4" aria-hidden="true" />
-                  <span>Pause</span>
-                </>
-              ) : (
-                <>
-                  <Play className="h-4 w-4" aria-hidden="true" />
-                  <span>{secondsLeft === 0 ? 'Restart 60s' : 'Start 60s Reset'}</span>
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleReset}
-              className="inline-flex items-center gap-2 rounded-xl border border-line bg-card px-4 py-2.5 text-sm font-medium text-main transition-colors hover:bg-subtle"
-            >
-              <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              <span>Reset</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
+    </Panel>
   );
 }

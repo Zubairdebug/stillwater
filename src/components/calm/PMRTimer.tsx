@@ -1,206 +1,151 @@
-import { useEffect, useRef, useState } from 'react';
-import { Pause, Play, RotateCcw } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { PMR_GROUPS } from '../../data/cortisolHabits';
 import { playSoftChime } from '../../utils/audio';
+import { Panel, Rail, TimerButtons } from '../ui/kit';
 
 const TENSE_SECONDS = 5;
 const RELEASE_SECONDS = 10;
+const STEP_SECONDS = TENSE_SECONDS + RELEASE_SECONDS;
+const TOTAL_SECONDS = PMR_GROUPS.length * STEP_SECONDS;
+
+/** Limbs as soft thick strokes, keyed by muscle group. */
+const BODY: Record<string, string[]> = {
+  hands: ['M52 176L42 226', 'M148 176L158 226'],
+  shoulders: ['M68 100Q100 88 132 100'],
+  'face-jaw': ['M100 44V52'],
+  'chest-belly': ['M84 132V182', 'M116 132V182'],
+  thighs: ['M84 216L82 286', 'M116 216L118 286'],
+  'calves-feet': ['M81 316L79 380', 'M119 316L121 380'],
+};
+const UPPER_ARMS = ['M62 112L54 152', 'M138 112L146 152'];
+
+function Body({ active, phase }: { active: string | null; phase: 'tense' | 'release' }) {
+  const width = (id: string) => (id === 'face-jaw' ? 46 : id === 'hands' ? 19 : id === 'calves-feet' ? 23 : 29);
+  return (
+    <svg viewBox="0 0 200 410" className="mx-auto h-[340px] w-auto" fill="none" strokeLinecap="round" aria-hidden="true">
+      {UPPER_ARMS.map((d) => (
+        <path key={d} d={d} strokeWidth="23" stroke="color-mix(in srgb, var(--ink) 13%, var(--canvas))" />
+      ))}
+      {PMR_GROUPS.map((g) =>
+        BODY[g.id].map((d) => {
+          const on = active === g.id;
+          return (
+            <path
+              key={d}
+              d={d}
+              stroke={on ? 'var(--tone)' : 'color-mix(in srgb, var(--ink) 13%, var(--canvas))'}
+              strokeWidth={on ? width(g.id) + (phase === 'tense' ? -4 : 5) : width(g.id)}
+              strokeOpacity={on && phase === 'release' ? 0.42 : 1}
+              style={{
+                transition: `stroke-width ${phase === 'tense' ? 1.2 : 5}s ease, stroke-opacity ${phase === 'tense' ? 0.6 : 5}s ease, stroke 500ms ease`,
+              }}
+            />
+          );
+        }),
+      )}
+    </svg>
+  );
+}
 
 export function PMRTimer() {
-  const [groupIdx, setGroupIdx] = useState(0);
-  const [phase, setPhase] = useState<'tense' | 'release'>('tense');
-  const [secondsLeft, setSecondsLeft] = useState(TENSE_SECONDS);
+  const [elapsed, setElapsed] = useState(0);
   const [running, setRunning] = useState(false);
-  const [completed, setCompleted] = useState(false);
 
-  const phaseRef = useRef(phase);
-  phaseRef.current = phase;
-  const groupRef = useRef(groupIdx);
-  groupRef.current = groupIdx;
+  const completed = elapsed >= TOTAL_SECONDS;
+  const groupIdx = Math.min(PMR_GROUPS.length - 1, Math.floor(elapsed / STEP_SECONDS));
+  const within = elapsed % STEP_SECONDS;
+  const phase = within < TENSE_SECONDS ? 'tense' : 'release';
+  const secondsLeft = phase === 'tense' ? TENSE_SECONDS - within : STEP_SECONDS - within;
+  const activeGroup = PMR_GROUPS[groupIdx];
 
   useEffect(() => {
     if (!running) return;
-
-    const id = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev > 1) return prev - 1;
-
-        if (phaseRef.current === 'tense') {
-          phaseRef.current = 'release';
-          setPhase('release');
-          playSoftChime('exhale');
-          return RELEASE_SECONDS;
-        }
-
-        // Move to next group or complete
-        if (groupRef.current < PMR_GROUPS.length - 1) {
-          const nextGroup = groupRef.current + 1;
-          groupRef.current = nextGroup;
-          setGroupIdx(nextGroup);
-          phaseRef.current = 'tense';
-          setPhase('tense');
-          playSoftChime('inhale');
-          return TENSE_SECONDS;
-        }
-
-        setRunning(false);
-        setCompleted(true);
-        playSoftChime('complete');
-        return 0;
-      });
-    }, 1000);
-
-    return () => {
-      window.clearInterval(id);
-    };
+    const id = window.setInterval(() => setElapsed((e) => Math.min(TOTAL_SECONDS, e + 1)), 1000);
+    return () => window.clearInterval(id);
   }, [running]);
 
-  const activeGroup = PMR_GROUPS[groupIdx];
-  const totalStepDuration = PMR_GROUPS.length * (TENSE_SECONDS + RELEASE_SECONDS);
-  const elapsedSteps =
-    groupIdx * (TENSE_SECONDS + RELEASE_SECONDS) +
-    (phase === 'tense'
-      ? TENSE_SECONDS - secondsLeft
-      : TENSE_SECONDS + (RELEASE_SECONDS - secondsLeft));
-  const progressPct = completed
-    ? 100
-    : Math.min(100, Math.round((elapsedSteps / totalStepDuration) * 100));
+  useEffect(() => {
+    if (!running || elapsed === 0) return;
+    if (elapsed >= TOTAL_SECONDS) {
+      setRunning(false);
+      playSoftChime('complete');
+    } else if (elapsed % STEP_SECONDS === 0) {
+      playSoftChime('inhale');
+    } else if (elapsed % STEP_SECONDS === TENSE_SECONDS) {
+      playSoftChime('exhale');
+    }
+    // Chimes follow the clock, not the start button.
+  }, [elapsed]);
 
-  const handleReset = () => {
+  const reset = () => {
     setRunning(false);
-    setCompleted(false);
-    setGroupIdx(0);
-    setPhase('tense');
-    setSecondsLeft(TENSE_SECONDS);
-    groupRef.current = 0;
-    phaseRef.current = 'tense';
-  };
-
-  const handleSelectGroup = (idx: number) => {
-    setRunning(false);
-    setCompleted(false);
-    setGroupIdx(idx);
-    setPhase('tense');
-    setSecondsLeft(TENSE_SECONDS);
-    groupRef.current = idx;
-    phaseRef.current = 'tense';
+    setElapsed(0);
   };
 
   return (
-    <section className="rounded-3xl border border-line bg-card p-5 shadow-soft sm:p-6">
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+    <Panel
+      title="Muscle release"
+      sub="Progressive muscle relaxation. Six muscle groups, five seconds of gentle tension, ten of slow release."
+    >
+      <div className="split">
+        <Body active={completed ? null : activeGroup.id} phase={phase} />
+
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-main">
-            Progressive Muscle Relaxation (PMR)
-          </h2>
-          <p className="mt-0.5 text-sm text-muted">
-            6 muscle groups · 5s gentle tension, 10s slow release.
-          </p>
-        </div>
-        <span className="tabular-nums rounded-full bg-subtle px-3 py-1 text-xs font-medium text-sage">
-          {progressPct}% complete
-        </span>
-      </div>
-
-      {/* Progress bar */}
-      <div className="mb-5 h-2 w-full overflow-hidden rounded-full bg-subtle">
-        <div
-          className="h-full rounded-full bg-sage transition-all duration-300"
-          style={{ width: `${progressPct}%` }}
-        />
-      </div>
-
-      {/* Group pills */}
-      <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {PMR_GROUPS.map((g, idx) => {
-          const active = idx === groupIdx && !completed;
-          const done = completed || idx < groupIdx;
-          return (
-            <button
-              key={g.id}
-              type="button"
-              onClick={() => handleSelectGroup(idx)}
-              className={`rounded-xl border px-3 py-2 text-left text-xs font-medium transition-colors ${
-                active
-                  ? 'border-sage bg-subtle text-sage'
-                  : done
-                    ? 'border-sage/30 bg-subtle/40 text-main'
-                    : 'border-line bg-app/50 text-muted hover:bg-subtle/60 hover:text-main'
-              }`}
-            >
-              <span className="tabular-nums mr-1.5 opacity-70">{idx + 1}.</span>
-              {g.name}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Active cue */}
-      <div className="rounded-2xl border border-line bg-app/70 p-4 text-center sm:p-5">
-        {completed ? (
-          <div className="space-y-1">
-            <div className="text-base font-semibold text-sage">All 6 groups released</div>
-            <p className="text-sm text-muted">
-              Take one soft breath and notice the warmth or heaviness in your body.
-            </p>
+          <div className="min-h-[178px]">
+            {completed ? (
+              <>
+                <p className="serif text-[34px] leading-tight tracking-[-0.02em]">All six groups released</p>
+                <p className="mt-2 max-w-[44ch] text-soft">
+                  Take one soft breath and notice the warmth or heaviness in your body.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="flex items-baseline justify-between gap-4">
+                  <span className="font-medium">{phase === 'tense' ? 'Gently tense' : 'Slowly release'}</span>
+                  <span className="serif text-[52px] leading-none tracking-[-0.03em] [font-variant-numeric:lining-nums_tabular-nums]">
+                    {secondsLeft}
+                  </span>
+                </p>
+                <p className="serif mt-1 text-[34px] leading-tight tracking-[-0.02em]">{activeGroup.name}</p>
+                <p className="mt-2 max-w-[44ch] text-soft">
+                  {phase === 'tense' ? activeGroup.tenseCue : activeGroup.releaseCue}
+                </p>
+              </>
+            )}
           </div>
-        ) : (
-          <>
-            <div
-              className={`inline-flex items-center rounded-full px-3 py-0.5 text-xs font-semibold ${
-                phase === 'tense'
-                  ? 'bg-terracotta-soft text-terracotta'
-                  : 'bg-subtle text-sage'
-              }`}
-            >
-              {phase === 'tense' ? 'Gentle Tension (5s)' : 'Slow Release (10s)'}
-            </div>
-            <div className="mt-2 text-base font-semibold text-main">{activeGroup.name}</div>
-            <p className="mx-auto mt-1 max-w-md text-sm text-muted">
-              {phase === 'tense' ? activeGroup.tenseCue : activeGroup.releaseCue}
-            </p>
-            <div className="tabular-nums mt-3 text-3xl font-semibold text-main">
-              {secondsLeft}s
-            </div>
-          </>
-        )}
+          <Rail value={elapsed / TOTAL_SECONDS} />
+          <div className="chips my-7" role="group" aria-label="Start from a muscle group">
+            {PMR_GROUPS.map((g, idx) => (
+              <button
+                key={g.id}
+                type="button"
+                className="chip"
+                aria-pressed={!completed && idx === groupIdx}
+                onClick={() => {
+                  setRunning(false);
+                  setElapsed(idx * STEP_SECONDS);
+                }}
+              >
+                {g.name}
+              </button>
+            ))}
+          </div>
+          <TimerButtons
+            running={running}
+            startLabel={completed ? 'Run again' : 'Start'}
+            onToggle={() => {
+              if (completed) {
+                setElapsed(0);
+                setRunning(true);
+              } else {
+                setRunning((r) => !r);
+              }
+            }}
+            onReset={reset}
+          />
+        </div>
       </div>
-
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-        <button
-          type="button"
-          onClick={() => {
-            if (completed) {
-              handleReset();
-              setRunning(true);
-            } else {
-              setRunning((r) => !r);
-            }
-          }}
-          className="inline-flex items-center gap-2 rounded-xl bg-sage px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-sage-hover"
-        >
-          {running ? (
-            <>
-              <Pause className="h-4 w-4" aria-hidden="true" />
-              <span>Pause</span>
-            </>
-          ) : (
-            <>
-              <Play className="h-4 w-4" aria-hidden="true" />
-              <span>{completed ? 'Run Again' : 'Start PMR'}</span>
-            </>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={handleReset}
-          className="inline-flex items-center gap-2 rounded-xl border border-line bg-card px-4 py-2.5 text-sm font-medium text-main transition-colors hover:bg-subtle"
-        >
-          <RotateCcw className="h-4 w-4" aria-hidden="true" />
-          <span>Reset</span>
-        </button>
-      </div>
-    </section>
+    </Panel>
   );
 }

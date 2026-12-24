@@ -1,309 +1,196 @@
-import React from 'react';
+import { useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import {
-  Activity,
-  BookOpen,
-  Compass,
-  Home,
-  WifiOff,
-  Wind,
-} from 'lucide-react';
+import { Activity, BookOpen, Home, Wind, X } from 'lucide-react';
 import { useStillwater } from '../../store/StillwaterContext';
 import type { CalmSubTab, LearnSubTab, PrimaryTab, TrackSubTab } from '../../store/types';
+import { BreathingPacer } from '../calm/BreathingPacer';
+import { Art, type ArtName } from '../ui/Art';
+import { StillwaterLogo } from './StillwaterLogo';
 import { ThemeToggle } from './ThemeToggle';
 import { Toast } from './Toast';
-import { StillwaterLogo } from './StillwaterLogo';
 
-interface NavItem {
-  id: PrimaryTab;
-  label: string;
-  mobileLabel: string;
-  icon: React.ComponentType<{ className?: string }>;
+const NAV: Array<{ id: PrimaryTab; label: string; icon: ComponentType<{ className?: string }> }> = [
+  { id: 'home', label: 'Home', icon: Home },
+  { id: 'calm', label: 'Calm', icon: Wind },
+  { id: 'track', label: 'Track', icon: Activity },
+  { id: 'learn', label: 'Learn', icon: BookOpen },
+];
+
+interface Page {
+  title: string;
+  lede: string;
+  tone: string;
+  art: ArtName;
 }
 
-const NAV_ITEMS: NavItem[] = [
-  { id: 'home', label: 'Home', mobileLabel: 'Home', icon: Home },
-  { id: 'calm', label: 'Calm & Cortisol', mobileLabel: 'Calm', icon: Wind },
-  { id: 'track', label: 'Track & Reflect', mobileLabel: 'Track', icon: Activity },
-  { id: 'learn', label: 'Learn & Cope', mobileLabel: 'Learn', icon: BookOpen },
-];
+const PAGES: Record<CalmSubTab | TrackSubTab | LearnSubTab, Page> = {
+  breathing: { title: 'Calm & Cortisol', lede: 'Slow the breath, soften the body, come back to the room.', tone: 'breath', art: 'lotus' },
+  cortisol: { title: 'Calm & Cortisol', lede: 'Gentle anchors that help stress rise and fall with the day.', tone: 'day', art: 'day' },
+  feelings: { title: 'Track & Reflect', lede: 'Name the feeling, then set the loose thoughts down.', tone: 'fog', art: 'fog' },
+  hourly: { title: 'Track & Reflect', lede: 'One small step is enough to get the water moving.', tone: 'step', art: 'ripple' },
+  mood: { title: 'Track & Reflect', lede: 'A quick look at your inner weather, saved only on this device.', tone: 'still', art: 'weather' },
+  toolkit: { title: 'Learn & Cope', lede: 'Small things that help. Keep the ones that work for you.', tone: 'still', art: 'lotus' },
+  cbt: { title: 'Learn & Cope', lede: 'Loosen a harsh thought and grow a kinder one.', tone: 'kind', art: 'bloom' },
+  social: { title: 'Learn & Cope', lede: 'Turn your attention outward and test the fear gently.', tone: 'people', art: 'faces' },
+};
 
-const CALM_SUBS: Array<{ id: CalmSubTab; label: string }> = [
-  { id: 'breathing', label: 'Breathing & Grounding' },
-  { id: 'cortisol', label: 'Cortisol & Stress' },
-];
+const SUBS = {
+  calm: [
+    { id: 'breathing', label: 'Breathing' },
+    { id: 'cortisol', label: 'Cortisol' },
+  ],
+  track: [
+    { id: 'feelings', label: 'Feelings' },
+    { id: 'hourly', label: 'Hours' },
+    { id: 'mood', label: 'Mood & vault' },
+  ],
+  learn: [
+    { id: 'toolkit', label: 'Toolkit' },
+    { id: 'cbt', label: 'CBT' },
+    { id: 'social', label: 'Social' },
+  ],
+} as const;
 
-const TRACK_SUBS: Array<{ id: TrackSubTab; label: string }> = [
-  { id: 'feelings', label: 'Feelings & Dump' },
-  { id: 'hourly', label: 'Hourly & Blockers' },
-  { id: 'mood', label: 'Mood & Vault' },
-];
+/** Opens the pacer over whatever you were doing, so a half-written entry is never lost. */
+function BreatheButton() {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
 
-const LEARN_SUBS: Array<{ id: LearnSubTab; label: string }> = [
-  { id: 'toolkit', label: 'Coping Toolkit' },
-  { id: 'cbt', label: 'CBT & Reframer' },
-  { id: 'social', label: 'Social Confidence' },
-];
-
-function StillwaterMark() {
   return (
-    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/55 bg-white/40 text-sage shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-white/5">
-      <StillwaterLogo className="h-8 w-8" />
-    </span>
+    <>
+      <button
+        type="button"
+        className="bar bar-breathe"
+        aria-haspopup="dialog"
+        onClick={() => {
+          setOpen(true);
+          dialogRef.current?.showModal();
+        }}
+      >
+        <i aria-hidden="true" />
+        <span>Breathe</span>
+      </button>
+      <dialog
+        ref={dialogRef}
+        className="glass"
+        data-tone="breath"
+        aria-label="Breathing pacer"
+        onClose={() => setOpen(false)}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) e.currentTarget.close();
+        }}
+      >
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="serif sub">Take a moment</h2>
+          <button
+            type="button"
+            className="btn btn-icon -mr-3"
+            aria-label="Close"
+            onClick={() => dialogRef.current?.close()}
+          >
+            <X aria-hidden="true" />
+          </button>
+        </div>
+        {open && <BreathingPacer bare />}
+      </dialog>
+    </>
   );
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
-  const {
-    activeTab,
-    calmSub,
-    trackSub,
-    learnSub,
-    navigate,
-    setCalmSub,
-    setTrackSub,
-    setLearnSub,
-  } = useStillwater();
+export function AppShell({
+  children,
+}: {
+  children: (setHomeTone: (tone: string) => void) => ReactNode;
+}) {
+  const { activeTab, calmSub, trackSub, learnSub, navigate, setCalmSub, setTrackSub, setLearnSub } =
+    useStillwater();
+  const [homeTone, setHomeTone] = useState('breath');
 
-  const activeMeta = NAV_ITEMS.find((n) => n.id === activeTab) ?? NAV_ITEMS[0];
+  const sub = activeTab === 'calm' ? calmSub : activeTab === 'track' ? trackSub : learnSub;
+  const page = activeTab === 'home' ? null : PAGES[sub];
+  const tone = page?.tone ?? homeTone;
+
+  const selectSub = (id: string) => {
+    if (activeTab === 'calm') setCalmSub(id as CalmSubTab);
+    if (activeTab === 'track') setTrackSub(id as TrackSubTab);
+    if (activeTab === 'learn') setLearnSub(id as LearnSubTab);
+  };
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden text-main transition-colors duration-200">
-      <div className="mx-auto flex min-h-screen w-full max-w-7xl flex-col md:flex-row">
-        {/* Desktop Sidebar */}
-        <aside className="glass-sidebar hidden md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col md:justify-between md:border-r md:border-line md:px-4 md:py-6">
-          <div className="space-y-8">
-            <button
-              type="button"
-              onClick={() => navigate({ tab: 'home' })}
-              className="flex w-full items-center gap-3 rounded-xl px-2 py-1 text-left transition-opacity hover:opacity-90"
-            >
-              <StillwaterMark />
-              <div>
-                <div className="text-base font-semibold tracking-tight text-main">Stillwater</div>
-                <div className="text-xs text-muted">Calm coping companion</div>
-              </div>
-            </button>
-
-            <nav aria-label="Primary navigation" className="space-y-1.5">
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const isActive = activeTab === item.id;
-                return (
-                  <motion.button
-                    key={item.id}
-                    type="button"
-                    onClick={() => navigate({ tab: item.id })}
-                    whileTap={{ scale: 0.98 }}
-                    className={`relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-                      isActive
-                        ? 'text-sage'
-                        : 'text-muted hover:bg-subtle/70 hover:text-main'
-                    }`}
-                  >
-                    <motion.span
-                      layoutId="desktop-nav-pill"
-                      initial={false}
-                      animate={{ opacity: isActive ? 1 : 0 }}
-                      transition={{ type: 'spring', stiffness: 360, damping: 32 }}
-                      className="nav-active-glass absolute inset-0 rounded-xl"
-                    />
-                    <Icon className="relative z-10 h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span className="relative z-10">{item.label}</span>
-                  </motion.button>
-                );
-              })}
-            </nav>
-          </div>
-
-          <div className="space-y-3 border-t border-line pt-4">
-            <ThemeToggle />
-            <div className="flex items-center gap-2 rounded-xl bg-subtle/70 px-3 py-2 text-xs text-muted">
-              <WifiOff className="h-3.5 w-3.5 shrink-0 text-sage" aria-hidden="true" />
-              <span>100% local &amp; offline-ready</span>
-            </div>
-          </div>
-        </aside>
-
-        {/* Main Column */}
-        <div className="flex min-w-0 flex-1 flex-col">
-          {/* Mobile Header */}
-          <header className="glass-mobile-header safe-pt sticky top-0 z-30 flex items-center justify-between border-b border-line px-4 py-3 md:hidden">
-            <button
-              type="button"
-              onClick={() => navigate({ tab: 'home' })}
-              className="flex items-center gap-2.5"
-            >
-              <StillwaterMark />
-              <div className="text-left">
-                <div className="text-sm font-semibold leading-tight text-main">Stillwater</div>
-                <div className="text-[11px] leading-tight text-muted">{activeMeta.label}</div>
-              </div>
-            </button>
-            <ThemeToggle compact />
-          </header>
-
-          {/* Main Workspace */}
-          <main className="mx-auto w-full max-w-5xl min-w-0 flex-1 px-4 pb-28 pt-5 sm:px-6 md:px-8 md:pb-12 md:pt-8">
-            {/* Sub-tab Segmented Bars */}
-            {activeTab === 'calm' && (
-              <div className="mb-6">
-                <div className="mb-3 flex items-center gap-2">
-                  <Wind className="h-5 w-5 text-sage" aria-hidden="true" />
-                  <h1 className="text-xl font-semibold tracking-tight text-main sm:text-2xl">
-                    Calm &amp; Cortisol
-                  </h1>
-                </div>
-                <div
-                  role="tablist"
-                  aria-label="Calm and Cortisol sections"
-                  className="glass-segmented grid grid-cols-2 gap-1.5 rounded-2xl border border-line p-1.5 sm:inline-flex"
-                >
-                  {CALM_SUBS.map((sub) => {
-                    const active = calmSub === sub.id;
-                    return (
-                      <button
-                        key={sub.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => setCalmSub(sub.id)}
-                        className={`rounded-xl px-3 py-2 text-center text-xs font-medium transition-colors sm:px-4 sm:text-sm ${
-                          active
-                            ? 'bg-sage text-white shadow-sm'
-                            : 'text-muted hover:bg-subtle hover:text-main'
-                        }`}
-                      >
-                        {sub.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {activeTab === 'track' && (
-              <div className="mb-6">
-                <div className="mb-3 flex items-center gap-2">
-                  <Activity className="h-5 w-5 text-sage" aria-hidden="true" />
-                  <h1 className="text-xl font-semibold tracking-tight text-main sm:text-2xl">
-                    Track &amp; Reflect
-                  </h1>
-                </div>
-                <div
-                  role="tablist"
-                  aria-label="Track and Reflect sections"
-                  className="glass-segmented grid grid-cols-3 gap-1.5 rounded-2xl border border-line p-1.5 sm:inline-flex"
-                >
-                  {TRACK_SUBS.map((sub) => {
-                    const active = trackSub === sub.id;
-                    return (
-                      <button
-                        key={sub.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => setTrackSub(sub.id)}
-                        className={`rounded-xl px-2 py-2 text-center text-[11px] font-medium leading-tight transition-colors sm:px-4 sm:text-sm ${
-                          active
-                            ? 'bg-sage text-white shadow-sm'
-                            : 'text-muted hover:bg-subtle hover:text-main'
-                        }`}
-                      >
-                        {sub.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {activeTab === 'learn' && (
-              <div className="mb-6">
-                <div className="mb-3 flex items-center gap-2">
-                  <Compass className="h-5 w-5 text-sage" aria-hidden="true" />
-                  <h1 className="text-xl font-semibold tracking-tight text-main sm:text-2xl">
-                    Learn &amp; Cope
-                  </h1>
-                </div>
-                <div
-                  role="tablist"
-                  aria-label="Learn and Cope sections"
-                  className="glass-segmented grid grid-cols-3 gap-1.5 rounded-2xl border border-line p-1.5 sm:inline-flex"
-                >
-                  {LEARN_SUBS.map((sub) => {
-                    const active = learnSub === sub.id;
-                    return (
-                      <button
-                        key={sub.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => setLearnSub(sub.id)}
-                        className={`rounded-xl px-2 py-2 text-center text-[11px] font-medium leading-tight transition-colors sm:px-4 sm:text-sm ${
-                          active
-                            ? 'bg-sage text-white shadow-sm'
-                            : 'text-muted hover:bg-subtle hover:text-main'
-                        }`}
-                      >
-                        {sub.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            <motion.div
-              key={`${activeTab}-${activeTab === 'calm' ? calmSub : activeTab === 'track' ? trackSub : activeTab === 'learn' ? learnSub : 'main'}`}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
-              className="min-w-0"
-            >
-              {children}
-            </motion.div>
-          </main>
-        </div>
-      </div>
-
-      {/* Mobile Fixed Bottom Tab Bar */}
-      <nav
-        aria-label="Mobile navigation"
-        className="glass-dock safe-pb fixed inset-x-3 bottom-2 z-40 mx-auto max-w-md rounded-3xl border px-2 pt-1.5 md:hidden"
-      >
-        <div className="grid grid-cols-4">
-          {NAV_ITEMS.map((item) => {
+    <div className="shell" data-tone={tone}>
+      <header className="bar bar-main" data-tone={tone}>
+        <button type="button" className="bar-brand serif" onClick={() => navigate({ tab: 'home' })}>
+          <StillwaterLogo />
+          <span>Stillwater</span>
+        </button>
+        <nav className="bar-nav" aria-label="Main">
+          {NAV.map((item) => {
             const Icon = item.icon;
-            const isActive = activeTab === item.id;
             return (
-              <motion.button
+              <button
                 key={item.id}
                 type="button"
+                className="bar-link"
+                aria-current={activeTab === item.id ? 'page' : undefined}
                 onClick={() => navigate({ tab: item.id })}
-                whileTap={{ scale: 0.98 }}
-                className={`flex flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition-colors ${
-                  isActive ? 'text-sage' : 'text-muted'
-                }`}
               >
-                <span
-                  className="relative flex h-7 w-12 items-center justify-center rounded-full"
-                >
-                  {isActive && (
-                    <motion.span
-                      layoutId="mobile-nav-pill"
-                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                      className="nav-active-glass absolute inset-0 rounded-full"
-                    />
-                  )}
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <span>{item.mobileLabel}</span>
-              </motion.button>
+                <Icon className="dock-icon" aria-hidden="true" />
+                <span>{item.label}</span>
+              </button>
             );
           })}
+        </nav>
+        <ThemeToggle className="bar-link bar-icon" />
+      </header>
+      <BreatheButton />
+
+      <div className="wrap">
+        <div className="phone-top">
+          <button type="button" className="brand serif" onClick={() => navigate({ tab: 'home' })}>
+            <StillwaterLogo />
+            <span>Stillwater</span>
+          </button>
+          <ThemeToggle className="btn btn-icon -mr-2" />
         </div>
-      </nav>
+
+        <main>
+          {page && activeTab !== 'home' && (
+            <div className="page-head">
+              <motion.div
+                key={page.art + sub}
+                className="page-art"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.8 }}
+              >
+                <Art name={page.art} />
+              </motion.div>
+              <h1 className="serif">{page.title}</h1>
+              <p className="lede serif">{page.lede}</p>
+              <div className="mt-8">
+                <div className="seg glass" role="tablist" aria-label={`${page.title} sections`}>
+                  {SUBS[activeTab].map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={sub === item.id}
+                      onClick={() => selectSub(item.id)}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+          <div key={activeTab === 'home' ? 'home' : sub}>{children(setHomeTone)}</div>
+        </main>
+
+        <footer className="mt-24 pb-32 text-center text-[13px] text-soft md:pb-12">
+          Everything you write stays on this device. Works offline.
+        </footer>
+      </div>
 
       <Toast />
     </div>

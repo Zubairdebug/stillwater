@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
   CartesianGrid,
-  Legend,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -9,10 +8,11 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Check, Eye } from 'lucide-react';
 import { DAILY_HABIT_OPTIONS } from '../../data/cortisolHabits';
 import { useStillwater } from '../../store/StillwaterContext';
-import { getLocalDateString } from '../../utils/date';
+import { formatReadableDate, getLocalDateString } from '../../utils/date';
+import { InnerWeather } from '../ui/InnerWeather';
+import { Panel, Slider } from '../ui/kit';
 
 const SAMPLE_7_DAYS = [
   { label: 'Day 1', mood: 2, anxiety: 4, energy: 2 },
@@ -26,8 +26,25 @@ const SAMPLE_7_DAYS = [
 
 type RangeOption = '7d' | '30d' | 'all';
 
+const RANGES: Array<{ id: RangeOption; label: string }> = [
+  { id: '7d', label: '7 days' },
+  { id: '30d', label: '30 days' },
+  { id: 'all', label: 'All' },
+];
+
+const SERIES = [
+  { key: 'mood', name: 'Mood', color: 'var(--s-mood)' },
+  { key: 'anxiety', name: 'Anxiety', color: 'var(--s-anxiety)' },
+  { key: 'energy', name: 'Energy', color: 'var(--s-energy)' },
+] as const;
+
+const AXIS_TICK = { fill: 'var(--ink-soft)', fontSize: 12 };
+
+/** "Thu, Dec 24" becomes "Dec 24"; sample labels pass through. */
+const shortDate = (label: string) => formatReadableDate(label).replace(/^\w+,\s*/, '');
+
 export function DailyCheckinChart() {
-  const { checkins, addCheckin, theme, showToast } = useStillwater();
+  const { checkins, addCheckin, showToast } = useStillwater();
   const todayKey = getLocalDateString();
   const existingToday = checkins.find((c) => c.label === todayKey);
 
@@ -61,224 +78,168 @@ export function DailyCheckinChart() {
     return checkins;
   }, [checkins, previewSample, range]);
 
-  const axisColor = theme === 'dark' ? '#A2B0A9' : '#5E6B65';
-  const gridColor = theme === 'dark' ? '#2C3933' : '#E2E8E4';
-  const moodColor = theme === 'dark' ? '#7BA693' : '#4A6B5D';
-  const anxColor = theme === 'dark' ? '#D47E72' : '#B85C4F';
-  const energyColor = theme === 'dark' ? '#D3AE72' : '#B5883D';
+  const latest = chartData[chartData.length - 1];
 
   return (
-    <section className="space-y-6 rounded-3xl border border-line bg-card p-5 shadow-soft sm:p-6">
-      <div>
-        <h2 className="text-lg font-semibold tracking-tight text-main">
-          Daily Check-in &amp; Trend Chart
-        </h2>
-        <p className="mt-0.5 text-sm text-muted">
-          Track Mood, Anxiety/Overwhelm, and Energy/Clarity gently over time.
-        </p>
-      </div>
-
-      {/* Daily Check-in Sliders */}
-      <div className="space-y-4 rounded-2xl border border-line bg-app/50 p-4">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div>
-            <div className="mb-1 flex items-center justify-between text-xs">
-              <label htmlFor="ci-mood" className="font-semibold text-main">
-                Mood
-              </label>
-              <span className="tabular-nums font-semibold text-sage">{mood}/5</span>
-            </div>
-            <input
-              id="ci-mood"
-              type="range"
-              min={1}
-              max={5}
-              value={mood}
-              onChange={(e) => setMood(Number(e.target.value))}
-              className="calm-slider w-full"
-            />
-          </div>
-
-          <div>
-            <div className="mb-1 flex items-center justify-between text-xs">
-              <label htmlFor="ci-anx" className="font-semibold text-main">
-                Anxiety / Overwhelm
-              </label>
-              <span className="tabular-nums font-semibold text-terracotta">{anxiety}/5</span>
-            </div>
-            <input
+    <div className="stack">
+      <Panel title="Inner weather" sub="Set today’s mood, anxiety, and energy. The picture follows.">
+        <div className="split">
+          <InnerWeather mood={mood} anxiety={anxiety} energy={energy} />
+          <div className="grid gap-4">
+            <Slider id="ci-mood" label="Mood" hint="Lifts the sun" value={mood} onChange={setMood} fill="var(--s-mood)" />
+            <Slider
               id="ci-anx"
-              type="range"
-              min={1}
-              max={5}
+              label="Anxiety or overwhelm"
+              hint="Stirs the water"
               value={anxiety}
-              onChange={(e) => setAnxiety(Number(e.target.value))}
-              className="calm-slider w-full"
+              onChange={setAnxiety}
+              fill="var(--s-anxiety)"
             />
-          </div>
-
-          <div>
-            <div className="mb-1 flex items-center justify-between text-xs">
-              <label htmlFor="ci-energy" className="font-semibold text-main">
-                Energy / Clarity
-              </label>
-              <span className="tabular-nums font-semibold text-main">{energy}/5</span>
-            </div>
-            <input
+            <Slider
               id="ci-energy"
-              type="range"
-              min={1}
-              max={5}
+              label="Energy or clarity"
+              hint="Adds more light"
               value={energy}
-              onChange={(e) => setEnergy(Number(e.target.value))}
-              className="calm-slider w-full"
+              onChange={setEnergy}
+              fill="var(--s-energy)"
             />
           </div>
         </div>
 
-        <div>
-          <div className="mb-2 text-xs font-medium text-muted">Daily supportive habits</div>
-          <div className="flex flex-wrap gap-2">
-            {DAILY_HABIT_OPTIONS.map((h) => {
-              const active = habits.includes(h);
-              return (
-                <button
-                  key={h}
-                  type="button"
-                  onClick={() => toggleHabit(h)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                    active
-                      ? 'border-sage bg-subtle text-sage'
-                      : 'border-line bg-card text-muted hover:text-main'
-                  }`}
-                >
-                  {active && <Check className="h-3 w-3" aria-hidden="true" />}
-                  <span>{h}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleSave}
-          className="rounded-xl bg-sage px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-sage-hover"
-        >
-          Save Daily Check-in ({todayKey})
-        </button>
-      </div>
-
-      {/* Interactive Chart */}
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex rounded-xl border border-line bg-app p-1 text-xs">
-            {(
-              [
-                { id: '7d', label: '7-Day' },
-                { id: '30d', label: '30-Day' },
-                { id: 'all', label: 'All' },
-              ] as Array<{ id: RangeOption; label: string }>
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => {
-                  setPreviewSample(false);
-                  setRange(opt.id);
-                }}
-                className={`rounded-lg px-3 py-1 font-medium transition-colors ${
-                  !previewSample && range === opt.id
-                    ? 'bg-card text-sage shadow-sm'
-                    : 'text-muted hover:text-main'
-                }`}
-              >
-                {opt.label}
+        <div className="mt-9 border-t border-line pt-7" role="group" aria-labelledby="habit-label">
+          <p id="habit-label" className="label">
+            What supported you today?
+          </p>
+          <div className="chips">
+            {DAILY_HABIT_OPTIONS.map((h) => (
+              <button key={h} type="button" className="chip" aria-pressed={habits.includes(h)} onClick={() => toggleHabit(h)}>
+                {h}
               </button>
             ))}
           </div>
-
-          <button
-            type="button"
-            onClick={() => setPreviewSample((p) => !p)}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
-              previewSample
-                ? 'border-sage bg-subtle text-sage'
-                : 'border-line bg-card text-muted hover:bg-subtle hover:text-main'
-            }`}
-          >
-            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{previewSample ? 'Showing 7-Day Sample' : 'Preview 7-Day Sample'}</span>
-          </button>
         </div>
+        <button type="button" className="btn btn-ink mt-8" onClick={handleSave}>
+          {existingToday ? 'Update today’s check-in' : 'Save today’s check-in'}
+        </button>
+      </Panel>
 
-        {chartData.length === 0 ? (
-          <div className="flex h-[260px] flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-app/40 px-4 text-center">
-            <p className="text-sm font-medium text-main">No check-in points yet</p>
-            <p className="mt-1 max-w-xs text-xs text-muted">
-              Save today&apos;s check-in above, or tap &ldquo;Preview 7-Day Sample&rdquo; to see
-              how your trend chart looks.
-            </p>
-          </div>
-        ) : (
-          <div className="h-[260px] w-full min-w-0 rounded-2xl border border-line bg-app/30 p-2 sm:p-4">
-            <ResponsiveContainer width="100%" height={240} minWidth={200} minHeight={220}>
-              <LineChart data={chartData} margin={{ top: 8, right: 16, left: -16, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
-                <XAxis
-                  dataKey="label"
-                  tick={{ fill: axisColor, fontSize: 11 }}
-                  axisLine={{ stroke: gridColor }}
-                  tickLine={false}
-                />
-                <YAxis
-                  domain={[1, 5]}
-                  ticks={[1, 2, 3, 4, 5]}
-                  tick={{ fill: axisColor, fontSize: 11 }}
-                  axisLine={{ stroke: gridColor }}
-                  tickLine={false}
-                />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: theme === 'dark' ? '#1F2824' : '#FFFFFF',
-                    borderColor: gridColor,
-                    borderRadius: '12px',
-                    fontSize: '12px',
+      <Panel
+        title="Over time"
+        aside={
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="seg glass" role="group" aria-label="Time range">
+              {RANGES.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={!previewSample && range === opt.id}
+                  onClick={() => {
+                    setPreviewSample(false);
+                    setRange(opt.id);
                   }}
-                />
-                <Legend wrapperStyle={{ fontSize: '12px' }} />
-                <Line
-                  type="monotone"
-                  dataKey="mood"
-                  name="Mood"
-                  stroke={moodColor}
-                  strokeWidth={2.5}
-                  dot={{ r: 3.5 }}
-                  activeDot={{ r: 5 }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="anxiety"
-                  name="Anxiety"
-                  stroke={anxColor}
-                  strokeWidth={2.5}
-                  dot={{ r: 3.5 }}
-                  activeDot={{ r: 5 }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="energy"
-                  name="Energy"
-                  stroke={energyColor}
-                  strokeWidth={2.5}
-                  dot={{ r: 3.5 }}
-                  activeDot={{ r: 5 }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <button type="button" className="chip" aria-pressed={previewSample} onClick={() => setPreviewSample((p) => !p)}>
+              Example week
+            </button>
           </div>
+        }
+      >
+        {!latest ? (
+          <p className="empty">
+            No check-ins yet. Save today’s above, or choose “Example week” to see how your trend will look.
+          </p>
+        ) : (
+          <>
+            <ul className="mb-5 flex flex-wrap gap-x-7 gap-y-2 text-sm">
+              {SERIES.map((s) => (
+                <li key={s.key} className="flex items-center gap-2.5">
+                  <span className="h-[3px] w-5 rounded-full" style={{ background: s.color }} aria-hidden="true" />
+                  {s.name}
+                  <span className="mono text-soft">{latest[s.key]}/5</span>
+                </li>
+              ))}
+              {previewSample && <li className="text-soft">Example data, not yours</li>}
+            </ul>
+            <div className="h-[280px] w-full min-w-0" aria-hidden="true">
+              <ResponsiveContainer width="100%" height={280} minWidth={200}>
+                <LineChart data={chartData} margin={{ top: 10, right: 14, left: -30, bottom: 0 }}>
+                  <CartesianGrid vertical={false} stroke="var(--hairline)" />
+                  <XAxis
+                    dataKey="label"
+                    tickFormatter={shortDate}
+                    tick={AXIS_TICK}
+                    axisLine={false}
+                    tickLine={false}
+                    tickMargin={10}
+                    minTickGap={28}
+                    padding={{ left: 8, right: 8 }}
+                  />
+                  <YAxis domain={[1, 5]} ticks={[1, 2, 3, 4, 5]} tick={AXIS_TICK} axisLine={false} tickLine={false} />
+                  <Tooltip
+                    labelFormatter={(label) => shortDate(String(label))}
+                    cursor={{ stroke: 'var(--ink-faint)', strokeWidth: 1 }}
+                    contentStyle={{
+                      background: 'var(--canvas)',
+                      border: '1px solid var(--hairline)',
+                      borderRadius: 14,
+                      fontSize: 13,
+                      padding: '10px 14px',
+                    }}
+                    labelStyle={{ color: 'var(--ink-soft)' }}
+                    itemStyle={{ color: 'var(--ink)', padding: 0 }}
+                  />
+                  {SERIES.map((s) => (
+                    <Line
+                      key={s.key}
+                      type="monotone"
+                      dataKey={s.key}
+                      name={s.name}
+                      stroke={s.color}
+                      strokeWidth={2}
+                      dot={{ r: 4, fill: s.color, stroke: 'var(--canvas)', strokeWidth: 2 }}
+                      activeDot={{ r: 6, fill: s.color, stroke: 'var(--canvas)', strokeWidth: 2 }}
+                      isAnimationActive={false}
+                    />
+                  ))}
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+            <details className="mt-5 border-t border-line pt-4">
+              <summary className="flex min-h-[44px] cursor-pointer items-center text-sm">Show as a table</summary>
+              <div className="max-h-72 overflow-auto">
+                <table className="mono w-full text-left">
+                  <thead className="text-soft">
+                    <tr>
+                      <th className="py-2 font-normal">Day</th>
+                      {SERIES.map((s) => (
+                        <th key={s.key} className="py-2 text-right font-normal">
+                          {s.name}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[...chartData].reverse().map((row) => (
+                      <tr key={row.label} className="border-t border-line">
+                        <td className="py-2">{shortDate(row.label)}</td>
+                        {SERIES.map((s) => (
+                          <td key={s.key} className="py-2 text-right">
+                            {row[s.key]}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </>
         )}
-      </div>
-    </section>
+      </Panel>
+    </div>
   );
 }

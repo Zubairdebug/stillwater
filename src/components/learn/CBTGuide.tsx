@@ -1,70 +1,80 @@
 import { useState } from 'react';
-import { ChevronDown, BookOpen } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { CBT_GUIDE_SECTIONS } from '../../data/cbtGuides';
+import { Panel } from '../ui/kit';
+
+const LOOP = [
+  { label: 'Thought', x: 160, y: 42 },
+  { label: 'Feeling', x: 278, y: 160 },
+  { label: 'Body', x: 160, y: 278 },
+  { label: 'Action', x: 42, y: 160 },
+];
+
+/** The CBT cycle: each part feeds the next, so changing one can shift them all. */
+function Loop() {
+  return (
+    <figure>
+      <svg viewBox="0 0 320 320" className="art mx-auto max-w-[340px]" role="img" aria-label="Thoughts shape feelings, feelings shape the body, the body shapes actions, and actions feed back into thoughts.">
+        <circle className="ln" cx="160" cy="160" r="118" />
+        <circle className="ac follow" cx="160" cy="160" r="118" pathLength={100} />
+        {LOOP.map((node) => (
+          <g key={node.label}>
+            <circle cx={node.x} cy={node.y} r="40" fill="var(--canvas)" stroke="var(--tone)" strokeWidth="1.4" />
+            <text x={node.x} y={node.y + 1} textAnchor="middle" dominantBaseline="middle" fontSize="17" fill="var(--ink)" className="serif">
+              {node.label}
+            </text>
+          </g>
+        ))}
+      </svg>
+      <figcaption className="mx-auto mt-5 max-w-[34ch] text-center text-sm text-soft">
+        Each part feeds the next. Shift one, and the others can follow.
+      </figcaption>
+    </figure>
+  );
+}
 
 export function CBTGuide() {
   const [openId, setOpenId] = useState<string>(CBT_GUIDE_SECTIONS[0].id);
 
   return (
-    <section className="rounded-3xl border border-line bg-card p-5 shadow-soft sm:p-6">
-      <div className="mb-4 flex items-start gap-3">
-        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-subtle text-sage">
-          <BookOpen className="h-4 w-4" aria-hidden="true" />
-        </span>
+    <Panel title="How thoughts take hold" sub="Seven short lessons for anxious loops, low motivation, and harsh self-criticism.">
+      <div className="split is-top">
+        <Loop />
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-main">
-            7-Section Structured CBT Guide
-          </h2>
-          <p className="mt-0.5 text-sm text-muted">
-            Bite-sized psychoeducation for anxious loops, low motivation, and harsh self-criticism.
-          </p>
+          {CBT_GUIDE_SECTIONS.map((sec) => {
+            const isOpen = openId === sec.id;
+            return (
+              <div key={sec.id} className="border-t border-line">
+                <h3>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={`cbt-${sec.id}`}
+                    onClick={() => setOpenId(isOpen ? '' : sec.id)}
+                    className="flex w-full items-center justify-between gap-5 py-[18px] text-left"
+                  >
+                    <span className="min-w-0">
+                      <span className="serif sub block">{sec.title}</span>
+                      <span className="mt-0.5 block text-sm text-soft">{sec.subtitle}</span>
+                    </span>
+                    <Plus
+                      className={`h-5 w-5 shrink-0 stroke-[1.5] transition-transform duration-300 ${isOpen ? 'rotate-45' : ''}`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </h3>
+                {isOpen && (
+                  <div id={`cbt-${sec.id}`} className="grid max-w-[62ch] gap-4 pb-8 pt-1">
+                    <p>{sec.coreIdea}</p>
+                    <p className="text-soft">{sec.example}</p>
+                    <p className="serif text-[21px] leading-snug tracking-[-0.01em]">{sec.gentleStep}</p>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
-
-      <div className="space-y-2.5">
-        {CBT_GUIDE_SECTIONS.map((sec, idx) => {
-          const isOpen = openId === sec.id;
-          return (
-            <div
-              key={sec.id}
-              className="overflow-hidden rounded-2xl border border-line bg-app/40"
-            >
-              <button
-                type="button"
-                aria-expanded={isOpen}
-                onClick={() => setOpenId(isOpen ? '' : sec.id)}
-                className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-subtle/40"
-              >
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold text-main">
-                    <span className="tabular-nums mr-2 text-sage">{idx + 1}.</span>
-                    {sec.title}
-                  </div>
-                  <div className="mt-0.5 text-xs text-muted">{sec.subtitle}</div>
-                </div>
-                <ChevronDown
-                  className={`h-4 w-4 shrink-0 text-muted transition-transform duration-200 ${
-                    isOpen ? 'rotate-180 text-sage' : ''
-                  }`}
-                  aria-hidden="true"
-                />
-              </button>
-
-              {isOpen && (
-                <div className="space-y-3 border-t border-line bg-card px-4 py-4 text-sm leading-relaxed">
-                  <p className="text-main">{sec.coreIdea}</p>
-                  <div className="rounded-xl bg-app/70 p-3 text-xs text-muted">
-                    <span className="font-semibold text-main">Example:</span> {sec.example}
-                  </div>
-                  <div className="rounded-xl border border-sage/25 bg-subtle/50 p-3 text-xs text-sage">
-                    <span className="font-semibold">Gentle next step:</span> {sec.gentleStep}
-                  </div>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </section>
+    </Panel>
   );
 }
